@@ -73,6 +73,24 @@
     .map-select { display: flex; align-items: center; gap: 7px; color: #a8ad98; font: bold 10px monospace; letter-spacing: .04em; }
     .map-select select { max-width: 175px; padding: 8px; border: 1px solid #4b5140; color: #dedecf; background: #23281f; font: 10px monospace; }
     .map-select select:focus-visible { outline: 2px solid #ffdc2e; outline-offset: 3px; }
+    .simulation { margin-bottom: 22px; padding-bottom: 17px; border-bottom: 1px solid #3a3d30; }
+    .simulation-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 15px; }
+    .simulation-controls [hidden] { display: none; }
+    .simulation label { color: #e4c739; font: bold 10px monospace; letter-spacing: .05em; }
+    .simulation label, .simulation select, .simulation-speed, .simulation-timeline, #simulation-close { grid-column: 1 / -1; }
+    .simulation select { min-width: 0; width: 100%; padding: 8px; border: 1px solid #4b5140; color: #dedecf; background: #23281f; font: 10px monospace; }
+    .simulation select:focus-visible { outline: 2px solid #ffdc2e; outline-offset: 3px; }
+    .simulation-speed { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); align-items: center; gap: 4px; }
+    .simulation-speed span { padding-right: 6px; color: #989e89; font: bold 9px monospace; letter-spacing: .06em; }
+    .simulation-speed button { padding: 6px 0; border: 1px solid #4b5140; color: #dedecf; background: #23281f; font: bold 10px monospace; cursor: pointer; }
+    .simulation-speed button[aria-pressed="true"] { border-color: #e4c739; color: #131811; background: #e4c739; }
+    .simulation-speed button:focus-visible { outline: 2px solid #ffdc2e; outline-offset: 2px; }
+    .simulation-timeline { position: relative; padding-top: 7px; }
+    .timeline-marks { position: absolute; top: 0; left: 8px; right: 8px; height: 7px; }
+    .timeline-mark { position: absolute; top: 0; width: 2px; height: 7px; background: #e4c739; opacity: .75; transform: translateX(-50%); }
+    .simulation-timeline input { display: block; width: 100%; margin: 0; accent-color: #e4c739; cursor: pointer; }
+    .simulation-note { margin: 8px 0 0; color: #a4a896; font-size: 11px; line-height: 1.5; }
+    .piece-controls[inert] { opacity: .55; }
     .map-wrap { padding: 0 12px 12px; }
     .board { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1.55; min-height: 340px; background: #4a5542; touch-action: pan-y; }
     .terrain, .uploaded, .grid { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -98,6 +116,54 @@
     .piece.selected .piece-symbol { outline: 2px solid #ffdc2e; outline-offset: 4px; }
     .piece.selected[data-type="arrow"] .piece-symbol { outline: 0; }
     .piece-label { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 6px; background: #131811dc; color: #f0f0df; font: bold 9px monospace; letter-spacing: .03em; text-transform: uppercase; }
+    .board.preview-active .piece { visibility: hidden; pointer-events: none; }
+    .preview-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+    .preview-stage { position: absolute; inset: 0; overflow: hidden; }
+    .preview-stage::after { content: ''; position: absolute; inset: 0; z-index: 7; background: radial-gradient(ellipse at center, transparent 58%, #040704 100%); opacity: .45; pointer-events: none; }
+    .preview-warehouse { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .preview-layer:not(.warehouse-mode) .preview-warehouse { display: none; }
+    .preview-trails { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; }
+    .preview-trails line { stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 7; vector-effect: non-scaling-stroke; }
+    .preview-ghost { position: absolute; z-index: 1; height: 26px; border: 2px dashed var(--preview-color); border-radius: 13px; background: #0000001f; opacity: 0; transform: translate(-50%, -50%); transition: opacity .2s; }
+    .preview-player { position: absolute; z-index: 2; width: 34px; height: 34px; transform: translate(-50%, -50%); }
+    .preview-shadow { position: absolute; left: 50%; top: 62%; width: 95%; height: 45%; border-radius: 50%; background: radial-gradient(closest-side, #000b, transparent); transform: translate(-50%, -50%); }
+    .preview-vision { position: absolute; z-index: 0; left: 50%; top: 50%; width: 100px; height: 100px; background: radial-gradient(circle at 50% 100%, #ffdb2e75, #ffdb2e1c 62%, transparent 72%); clip-path: polygon(50% 100%, 0 0, 100% 0); transform: translate(-50%, -100%) rotate(var(--heading)); transform-origin: 50% 100%; pointer-events: none; }
+    .preview-person { position: absolute; z-index: 1; width: 34px; height: 34px; transform: rotate(var(--heading)); filter: drop-shadow(0 2px 3px #000b); }
+    .preview-person svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .warehouse-mode .preview-player { width: 4%; max-width: 34px; height: auto; aspect-ratio: 1; }
+    .warehouse-mode .preview-person { width: 100%; height: 100%; }
+    .preview-label { position: absolute; z-index: 2; top: 37px; left: 50%; transform: translateX(-50%); padding: 3px 4px; background: #131811e8; color: #fff; white-space: nowrap; font: bold 9px monospace; pointer-events: none; }
+    .preview-player.speaking { z-index: 8; }
+    .preview-speech { position: absolute; bottom: calc(100% + 13px); left: 50%; transform: translateX(-50%); padding: 6px 9px; border: 1px solid #e4c739; border-radius: 3px; background: #10150f; color: #ffe46b; white-space: nowrap; font: bold 11px monospace; letter-spacing: .06em; box-shadow: 0 3px 10px #000a; animation: speech-in .2s ease-out; }
+    .preview-speech::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 7px solid transparent; border-top-color: #e4c739; }
+    @keyframes speech-in { from { opacity: 0; scale: .7; } }
+    .warehouse-mode .preview-speech { left: auto; right: 0; transform: none; }
+    .warehouse-mode .preview-speech::after { left: auto; right: 7px; transform: none; }
+    .warehouse-mode .preview-speech-pair { left: 0; right: auto; }
+    .warehouse-mode .preview-speech-pair::after { left: 7px; right: auto; }
+    .preview-effect { position: absolute; z-index: 6; display: none; transform: translate(-50%, -50%); pointer-events: none; }
+    .preview-grenade { width: 9px; height: 9px; border: 2px solid #1d2418; border-radius: 50%; background: #5f6e3a; box-shadow: 0 0 0 1px #d8e0a066; }
+    .preview-grenade-shadow { z-index: 1; width: 10px; height: 5px; border-radius: 50%; background: #000; }
+    .preview-blast { width: 14%; max-width: 90px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff8d0 0 18%, #ffd23e 30%, #ff7a1a 52%, #a8341466 68%, transparent 72%); }
+    .preview-smoke { width: 11%; max-width: 70px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #d9dbcfd0, #9fa394a0 50%, transparent); }
+    .preview-scorch { z-index: 1; width: 9%; max-width: 58px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #0b0b08e6, #1a1a1260 60%, transparent); }
+    .preview-flash { position: absolute; inset: 0; z-index: 7; display: none; background: radial-gradient(circle at var(--x) var(--y), #fff6d0, #fff6d000 55%); pointer-events: none; }
+    .preview-hud { position: absolute; z-index: 9; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 2px; padding: 7px 10px 7px 9px; border-left: 3px solid #e4c739; background: #0d120ddd; color: #f3edc9; font: bold 11px monospace; letter-spacing: .06em; text-transform: uppercase; box-shadow: 0 3px 10px #0008; }
+    .preview-hud b { color: #e4c739; font-size: 9px; letter-spacing: .14em; }
+    .preview-hud.changed { animation: hud-in .35s ease-out; }
+    @keyframes hud-in { from { opacity: 0; translate: -8px 0; } }
+    .alignment-right .preview-speech { left: 0; transform: none; }
+    .alignment-right .preview-speech::after { left: 17px; }
+    .alignment-left .preview-speech { left: auto; right: 0; transform: none; }
+    .alignment-left .preview-speech::after { left: auto; right: 17px; transform: translateX(50%); }
+    .screen-reader-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .preview-opponent .preview-person { border: 2px solid #ff7061; border-radius: 50%; }
+    .preview-opponent .preview-label { background: #8d2923; }
+    .preview-short { display: none; }
+    .preview-playing .preview-player:not(.preview-stationary) .preview-leg { animation: walking calc(.35s / var(--simulation-speed, 1)) ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center top; }
+    .preview-playing .preview-player:not(.preview-stationary) .preview-leg.second { animation-direction: alternate-reverse; }
+    @keyframes walking { from { transform: rotate(-20deg); } to { transform: rotate(20deg); } }
+    @media (prefers-reduced-motion: reduce) { .preview-playing .preview-player .preview-leg, .preview-speech, .preview-hud.changed { animation: none; } }
     .board-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 0 16px 13px; color: #989e89; font: 10px monospace; letter-spacing: .03em; }
     .board-bottom b { color: #e2c83f; }
     .footnote { margin: 15px 0 0; color: #838b79; font-size: 11px; line-height: 1.6; }
@@ -119,6 +185,19 @@
       .editor { margin-top: 16px; }
       .board { min-height: 300px; aspect-ratio: 1.1; }
       .piece-label { max-width: 75px; font-size: 8px; }
+      .preview-player, .preview-person { width: 20px; height: 20px; }
+      .preview-vision { width: 65px; height: 65px; }
+      .preview-label { top: 22px; padding: 2px 3px; font-size: 8px; }
+      .preview-ghost { height: 18px; }
+      .preview-hud { left: 8px; bottom: 8px; padding: 5px 7px; font-size: 9px; }
+      .preview-hud b { font-size: 8px; }
+      .alignment-side .preview-player:not(.preview-opponent), .alignment-side .preview-player:not(.preview-opponent) .preview-person, .warehouse-mode .preview-player:not(.preview-opponent), .warehouse-mode .preview-player:not(.preview-opponent) .preview-person { width: 14px; height: 14px; }
+      .alignment-side .preview-player:not(.preview-opponent) .preview-label, .warehouse-mode .preview-player:not(.preview-opponent) .preview-label { top: 16px; padding: 2px; font-size: 7px; }
+      .alignment-side .preview-speech { width: max-content; max-width: 112px; white-space: normal; text-align: center; }
+      .alignment-right .preview-speech::after { left: 7px; }
+      .alignment-left .preview-speech::after { right: 7px; }
+      .preview-full { display: none; }
+      .preview-short { display: inline; }
     }
   </style>
 </head>
@@ -142,6 +221,39 @@
     </div>
     <div class="workspace">
       <aside class="panel">
+        <section class="simulation" aria-label="Tácticas de airsoft">
+          <div class="panel-title"><h2>TÁCTICAS AIRSOFT</h2></div>
+          <div class="simulation-controls">
+            <label for="simulation-choice">FORMACIÓN</label>
+            <select id="simulation-choice">
+              <option value="" selected disabled>Selecciona una formación</option>
+              <option value="column">Columna de avance</option>
+              <option value="fan">Despliegue en abanico</option>
+              <option value="line">Despliegue en línea de frente</option>
+              <option value="line-right">Despliegue en línea · flanco derecho</option>
+              <option value="line-left">Despliegue en línea · flanco izquierdo</option>
+              <option value="warehouse">Asalto a almacén (CQB)</option>
+            </select>
+            <button class="action" id="simulation-play" type="button" hidden>⏸ PAUSAR</button>
+            <button class="action" id="simulation-restart" type="button" hidden>↺ REINICIAR</button>
+            <button class="action" id="simulation-previous" type="button" aria-label="Paso anterior" hidden>⏮ PASO</button>
+            <button class="action" id="simulation-next" type="button" aria-label="Paso siguiente" hidden>PASO ⏭</button>
+            <div class="simulation-speed" id="simulation-speed" role="group" aria-label="Velocidad de la animación" hidden>
+              <span>VELOCIDAD</span>
+              <button type="button" data-speed="0.5" aria-pressed="false">0,5×</button>
+              <button type="button" data-speed="1" aria-pressed="true">1×</button>
+              <button type="button" data-speed="2" aria-pressed="false">2×</button>
+            </div>
+            <div class="simulation-timeline" id="simulation-timeline" hidden>
+              <div class="timeline-marks" id="simulation-marks"></div>
+              <input id="simulation-progress" type="range" min="0" max="1000" step="1" value="0" aria-label="Línea de tiempo de la animación">
+            </div>
+            <button class="action" id="simulation-close" type="button" hidden>CERRAR PRUEBA</button>
+          </div>
+          <p class="screen-reader-only" id="simulation-cue" role="status"></p>
+          <p class="simulation-note">Selecciona una formación para reproducirla en bucle. Usa los pasos, la velocidad o arrastra la línea de tiempo para revisar cada fase. B1–B4 son los binomios; TL es el jefe de equipo. El asalto a almacén usa un escenario temporal: tras los textos «ADELANTE» y «GRANADA», B3 sigue a B1 y B4 a B2 antes de separarse hacia el centro. Los textos y los rivales son decorativos; las figuras y los conos no calculan obstáculos ni distancias.</p>
+        </section>
+        <div class="piece-controls" id="piece-controls">
         <div class="panel-title"><h2>ELEMENTOS</h2><span>01 — 04</span></div>
         <p class="hint">Añade elementos y arrástralos por el mapa. Selecciona uno para editarlo.</p>
         <div class="tools" id="tools">
@@ -173,6 +285,7 @@
             </details>
           </div>
           <button class="delete" id="remove" type="button" disabled>ELIMINAR ELEMENTO</button>
+        </div>
         </div>
       </aside>
       <section class="board-shell" aria-label="Pizarra del campo">
@@ -303,7 +416,7 @@
         <div class="board-bottom"><span><b>●</b> ARRASTRA PARA MOVER &nbsp; / &nbsp; SELECCIONA PARA EDITAR</span><span id="count"></span></div>
       </section>
     </div>
-    <p class="footnote">Al cambiar de mapa se conservan las fichas. La pizarra es pública y funciona en tu navegador: el mapa y las fichas no se guardan en el servidor y se perderán al recargar o cerrar la página. Descarga el PNG para conservar una imagen de tu táctica.</p>
+    <p class="footnote">Al cambiar de mapa se conservan las fichas. La pizarra es pública y funciona en tu navegador: el mapa y las fichas no se guardan en el servidor y se perderán al recargar o cerrar la página. Descarga el PNG para conservar una imagen de tu pizarra; la prueba animada no se incluye.</p>
   </main>
   <script>
     const icons = {
@@ -343,6 +456,569 @@
     let nextId = 1;
 
     document.querySelectorAll('[data-icon]').forEach(icon => { icon.innerHTML = icons[icon.dataset.icon]; });
+
+    const simulationChoice = document.querySelector('#simulation-choice');
+    const simulationPlay = document.querySelector('#simulation-play');
+    const simulationRestart = document.querySelector('#simulation-restart');
+    const simulationPrevious = document.querySelector('#simulation-previous');
+    const simulationNext = document.querySelector('#simulation-next');
+    const simulationSpeedGroup = document.querySelector('#simulation-speed');
+    const simulationTimeline = document.querySelector('#simulation-timeline');
+    const simulationMarks = document.querySelector('#simulation-marks');
+    const simulationClose = document.querySelector('#simulation-close');
+    const simulationProgress = document.querySelector('#simulation-progress');
+    const simulationCue = document.querySelector('#simulation-cue');
+    const pieceControls = document.querySelector('#piece-controls');
+    const resetButton = document.querySelector('#reset');
+    const simulationControls = [simulationPlay, simulationRestart, simulationPrevious, simulationNext, simulationSpeedGroup, simulationTimeline, simulationClose];
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    // Each scenario is a list of actions played one after another; every frame is derived from the elapsed time,
+    // so pausing, stepping, scrubbing and changing speed never leave the scene in an inconsistent state.
+    const finalHold = { type: 'wait', duration: 3000, phase: 'Posición final' };
+    const columnStart = [[50, 41, 0], [50, 54, 0], [50, 67, 0], [50, 80, 0]];
+    const columnAdvanced = [[50, 36, 0], [50, 49, 0], [50, 62, 0], [50, 75, 0]];
+    function deployment(text, to, options) {
+      return {
+        spacing: 4,
+        opponents: [[46, 8], [54, 8]],
+        ...options,
+        start: columnStart,
+        actions: [
+          { type: 'move', to: columnAdvanced, duration: 4000, phase: 'Avance en fila' },
+          { type: 'say', speakers: [{ player: 0, text }], duration: 1800, phase: 'Orden del TL', cue: `TL: ${text}` },
+          { type: 'move', to, duration: 4000, stagger: 220, phase: 'Despliegue en línea' },
+          finalHold
+        ]
+      };
+    }
+    const simulationScenarios = {
+      column: {
+        spacing: 4,
+        opponents: [[46, 8], [54, 8]],
+        start: [[50, 37, 0], [50, 50, 0], [50, 63, 0], [50, 76, 0]],
+        actions: [
+          { type: 'move', to: [[50, 29, 0], [50, 42, 0], [50, 55, 0], [50, 68, 0]], duration: 4000, ease: 'in', phase: 'Avance en fila' },
+          { type: 'move', to: [[50, 21, 0], [50, 34, 0], [50, 47, 0], [50, 60, 0]], duration: 4000, ease: 'out' },
+          { ...finalHold, duration: 1200 }
+        ]
+      },
+      fan: {
+        spacing: 4,
+        opponents: [[46, 8], [54, 8]],
+        start: [[41, 75, 0], [59, 75, 0], [23, 75, 0], [77, 75, 0]],
+        actions: [
+          { type: 'move', to: [[41, 58, -8], [59, 58, 8], [22, 61, -20], [78, 61, 20]], duration: 4000, ease: 'in', phase: 'Avance' },
+          { type: 'move', to: [[40, 43, -12], [60, 43, 12], [20, 48, -35], [80, 48, 35]], duration: 4000, ease: 'out', phase: 'Apertura en abanico' },
+          { ...finalHold, duration: 1500 }
+        ]
+      },
+      line: deployment('¡DESPLEGAOS!', [[50, 36, 0], [68, 36, 0], [30, 36, 0], [86, 36, 0]]),
+      'line-right': deployment('¡DESPLEGAOS A LA DERECHA!', [[50, 36, 0], [62, 36, 0], [74, 36, 0], [86, 36, 0]], { spacing: 3, opponents: [[78, 8], [86, 8]], layerClass: 'alignment-side alignment-right' }),
+      'line-left': deployment('¡DESPLEGAOS A LA IZQUIERDA!', [[50, 36, 0], [38, 36, 0], [26, 36, 0], [14, 36, 0]], { spacing: 3, opponents: [[14, 8], [22, 8]], layerClass: 'alignment-side alignment-left' }),
+      warehouse: {
+        spacing: 3,
+        layerClass: 'warehouse-mode',
+        opponents: [[40, 15], [60, 15]],
+        start: [[39, 82, 0], [61, 82, 0], [39, 94, 0], [61, 94, 0]],
+        actions: [
+          { type: 'say', speakers: [{ player: 0, text: '¡ADELANTE!' }], duration: 1800, phase: 'Preparación en la entrada', cue: 'TL: ¡ADELANTE!' },
+          { type: 'say', speakers: [{ player: 0, text: '¡GRANADA!' }, { player: 2, text: '¡GRANADA!' }], duration: 1000, phase: 'Granada', cue: 'B1 y B2: ¡GRANADA!' },
+          { type: 'throw', throws: [{ player: 0, to: [40, 62] }, { player: 2, to: [60, 62] }], duration: 750 },
+          { type: 'blast', at: [[40, 62], [60, 62]], duration: 600, cue: 'Explosión' },
+          { type: 'move', to: [[44, 82, 0], [56, 82, 0], [44, 94, 0], [56, 94, 0]], duration: 1200, phase: 'Entrada' },
+          { type: 'move', to: [[44, 65, 0], [56, 65, 0], [44, 82, 0], [56, 82, 0]], duration: 1600, stagger: 150 },
+          { type: 'move', to: [[28, 56, 0], [72, 56, 0], [44, 65, 0], [56, 65, 0]], duration: 1600, stagger: 150, phase: 'Toma de coberturas' },
+          { type: 'move', to: [[28, 43, 0], [72, 43, 0], [28, 62, 0], [72, 62, 0]], duration: 1600, stagger: 150 },
+          { type: 'move', to: [[28, 43, 0], [72, 43, 0], [43, 43, 0], [57, 43, 0]], duration: 1600, stagger: 150, phase: 'Línea final' },
+          finalHold
+        ]
+      }
+    };
+    const simulationNames = ['B1 · TL', 'B1 · 2', 'B2 · 1', 'B2 · 2', 'B3 · 1', 'B3 · 2', 'B4 · 1', 'B4 · 2'];
+    const simulationShortNames = ['1L', '1-2', '2-1', '2-2', '3-1', '3-2', '4-1', '4-2'];
+    const simulationColors = ['#39738a', '#9d4c43', '#a38b35', '#707966'];
+    const simulationEasings = {
+      in: t => t * t,
+      out: t => 1 - (1 - t) * (1 - t),
+      inOut: t => t < .5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t)
+    };
+    const trailSamples = 12;
+    const trailSpacing = 90;
+    let simulationScenario = null;
+    let simulationLayer = null;
+    let simulationStage = null;
+    let simulationHud = null;
+    let simulationEffectsUnder = null;
+    let simulationEffectsOver = null;
+    let simulationPlayers = [];
+    let simulationGhosts = [];
+    let simulationTrails = [];
+    let simulationSpeeches = new Map();
+    let simulationElapsed = 0;
+    let simulationFrame = null;
+    let simulationLastTime = null;
+    let simulationSpeed = 1;
+    let simulationPhaseShown = null;
+    let simulationCueShown = '';
+
+    function compileScenario(scenario) {
+      let time = 0;
+      let positions = scenario.start;
+      const paths = scenario.start.map(point => [point]);
+      const steps = [];
+      const effects = [];
+      const phases = [];
+      scenario.actions.forEach(action => {
+        const step = { ...action, start: time, end: time + action.duration, from: positions, to: action.to || positions, ease: action.ease || 'inOut', stagger: action.stagger || 0, movers: [], pathIndex: [] };
+        if (action.phase) phases.push({ title: action.phase, start: time });
+        step.phaseIndex = phases.length - 1;
+        if (action.type === 'move') {
+          step.to.forEach((point, index) => {
+            const from = positions[index];
+            if (point.some((value, axis) => value !== from[axis])) step.movers.push(index);
+            if (point[0] !== from[0] || point[1] !== from[1]) {
+              step.pathIndex[index] = paths[index].length - 1;
+              paths[index].push(point);
+            }
+          });
+        }
+        if (action.type === 'throw') {
+          action.throws.forEach(item => effects.push({ type: 'grenade', start: time, end: step.end, player: item.player, to: item.to }));
+        }
+        if (action.type === 'blast') {
+          const center = [0, 1].map(axis => action.at.reduce((sum, point) => sum + point[axis], 0) / action.at.length);
+          effects.push({ type: 'flash', start: time, end: time + 320, at: center });
+          effects.push({ type: 'shake', start: time, end: time + 450 });
+          action.at.forEach(point => {
+            effects.push({ type: 'scorch', start: time, end: Infinity, at: point });
+            effects.push({ type: 'blast', start: time, end: time + 900, at: point });
+            [[-2, -1, 0], [2, 1, 160], [0, 2, 320]].forEach(([dx, dy, delay]) => {
+              effects.push({ type: 'smoke', start: time + delay, end: time + delay + 2600, at: [point[0] + dx, point[1] + dy] });
+            });
+          });
+        }
+        steps.push(step);
+        positions = step.to;
+        time = step.end;
+      });
+      // Only blend with neighbouring legs when the binomio keeps moving without a stop; otherwise it drifts sideways.
+      const continues = (step, binomio) => step && step.type === 'move' && step.pathIndex[binomio] !== undefined;
+      steps.forEach((step, stepIndex) => {
+        step.curves = step.pathIndex.map((index, binomio) => {
+          const path = paths[binomio];
+          const before = continues(steps[stepIndex - 1], binomio) ? path[index - 1] : path[index];
+          const after = continues(steps[stepIndex + 1], binomio) ? path[index + 2] : path[index + 1];
+          return [before, path[index], path[index + 1], after];
+        });
+      });
+      return { ...scenario, steps, effects, phases, duration: time };
+    }
+
+    function catmullRom(p0, p1, p2, p3, t) {
+      return .5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
+    }
+
+    function lerpAngle(from, to, amount) {
+      return from + ((((to - from) % 360) + 540) % 360 - 180) * amount;
+    }
+
+    function simulationStepAt(time) {
+      const steps = simulationScenario.steps;
+      return steps.find(step => time < step.end) || steps[steps.length - 1];
+    }
+
+    function moverProgress(step, binomio, time) {
+      const order = step.movers.indexOf(binomio);
+      if (order < 0) return 1;
+      const span = step.duration - (step.movers.length - 1) * step.stagger;
+      return clamp((time - step.start - order * step.stagger) / span, 0, 1);
+    }
+
+    function binomioPositionsAt(time) {
+      const step = simulationStepAt(time);
+      if (step.type !== 'move' || time >= step.end) return step.to;
+      return step.from.map((from, binomio) => {
+        const to = step.to[binomio];
+        const amount = simulationEasings[step.ease](moverProgress(step, binomio, time));
+        const curve = step.curves[binomio];
+        if (!curve) return [from[0], from[1], lerpAngle(from[2], to[2], amount)];
+        return [
+          catmullRom(curve[0][0], curve[1][0], curve[2][0], curve[3][0], amount),
+          catmullRom(curve[0][1], curve[1][1], curve[2][1], curve[3][1], amount),
+          lerpAngle(from[2], to[2], amount)
+        ];
+      });
+    }
+
+    function figureOffset(playerIndex) {
+      return playerIndex % 2 === 0 ? -simulationScenario.spacing : simulationScenario.spacing;
+    }
+
+    function setPoint(element, x, y) {
+      element.style.left = `${x}%`;
+      element.style.top = `${y}%`;
+    }
+
+    function renderEffects(time) {
+      let shake = 0;
+      simulationScenario.effects.forEach(effect => {
+        const active = time >= effect.start && time < effect.end;
+        if (effect.element) effect.element.style.display = active ? 'block' : 'none';
+        if (effect.shadow) effect.shadow.style.display = active ? 'block' : 'none';
+        if (!active) return;
+        const t = Number.isFinite(effect.end) ? (time - effect.start) / (effect.end - effect.start) : 0;
+        if (effect.type === 'grenade') {
+          const origin = binomioPositionsAt(effect.start)[Math.floor(effect.player / 2)];
+          const x = origin[0] + figureOffset(effect.player) + (effect.to[0] - origin[0] - figureOffset(effect.player)) * t;
+          const y = origin[1] + (effect.to[1] - origin[1]) * t;
+          const lift = Math.sin(Math.PI * t) * 7;
+          setPoint(effect.element, x, y - lift);
+          effect.element.style.transform = `translate(-50%, -50%) rotate(${t * 720}deg) scale(${1 + lift / 12})`;
+          setPoint(effect.shadow, x, y);
+          effect.shadow.style.opacity = .55 - lift / 20;
+        } else if (effect.type === 'blast') {
+          const scale = t < .35 ? .1 + 1.05 * t / .35 : 1.15 + .35 * (t - .35) / .65;
+          effect.element.style.transform = `translate(-50%, -50%) scale(${scale})`;
+          effect.element.style.opacity = t < .35 ? 1 : 1 - (t - .35) / .65;
+        } else if (effect.type === 'smoke') {
+          setPoint(effect.element, effect.at[0], effect.at[1] - t * 3);
+          effect.element.style.transform = `translate(-50%, -50%) scale(${.4 + 1.3 * t})`;
+          effect.element.style.opacity = t < .15 ? t / .15 * .65 : .65 * (1 - (t - .15) / .85);
+        } else if (effect.type === 'scorch') {
+          effect.element.style.opacity = Math.min(1, (time - effect.start) / 300) * .85;
+        } else if (effect.type === 'flash') {
+          effect.element.style.opacity = .75 * (1 - t) * (1 - t);
+        } else if (effect.type === 'shake' && !reducedMotion.matches) {
+          shake = 5 * (1 - t);
+          simulationStage.style.transform = `translate(${Math.sin(t * 70) * shake}px, ${Math.cos(t * 53) * shake}px)`;
+        }
+      });
+      if (!shake) simulationStage.style.transform = '';
+    }
+
+    function renderTrails(time) {
+      const samples = [];
+      for (let index = 0; index <= trailSamples; index += 1) {
+        samples.push(binomioPositionsAt(Math.max(0, time - index * trailSpacing)));
+      }
+      simulationTrails.forEach((lines, binomio) => {
+        lines.forEach((line, index) => {
+          const from = samples[index][binomio];
+          const to = samples[index + 1][binomio];
+          const visible = Math.hypot(from[0] - to[0], from[1] - to[1]) > .01;
+          line.style.display = visible ? '' : 'none';
+          if (!visible) return;
+          line.setAttribute('x1', from[0]);
+          line.setAttribute('y1', from[1]);
+          line.setAttribute('x2', to[0]);
+          line.setAttribute('y2', to[1]);
+          line.style.opacity = .6 * (1 - index / trailSamples);
+        });
+      });
+    }
+
+    function renderSimulation() {
+      const time = simulationElapsed;
+      const scenario = simulationScenario;
+      const step = simulationStepAt(time);
+      const positions = binomioPositionsAt(time);
+      const previous = binomioPositionsAt(Math.max(0, time - 60));
+      simulationPlayers.forEach((player, index) => {
+        const binomio = Math.floor(index / 2);
+        const position = positions[binomio];
+        setPoint(player, position[0] + figureOffset(index), position[1]);
+        player.style.setProperty('--heading', `${position[2]}deg`);
+        const moving = Math.hypot(position[0] - previous[binomio][0], position[1] - previous[binomio][1]) > .005 || position[2] !== previous[binomio][2];
+        player.classList.toggle('preview-stationary', !moving);
+      });
+      simulationGhosts.forEach((ghost, binomio) => {
+        const active = step.type === 'move' && step.movers.includes(binomio) && moverProgress(step, binomio, time) < 1;
+        ghost.style.opacity = active ? .8 : 0;
+        if (active) {
+          setPoint(ghost, step.to[binomio][0], step.to[binomio][1]);
+          ghost.style.width = `calc(${scenario.spacing * 2}% + 26px)`;
+        }
+      });
+      const speakers = step.type === 'say' ? step.speakers : [];
+      simulationSpeeches.forEach((speech, playerIndex) => {
+        const speaker = speakers.find(item => item.player === playerIndex);
+        speech.hidden = !speaker;
+        if (speaker) speech.textContent = speaker.text;
+        simulationPlayers[playerIndex].classList.toggle('speaking', Boolean(speaker));
+      });
+      renderTrails(time);
+      renderEffects(time);
+      const phase = scenario.phases[step.phaseIndex];
+      if (step.phaseIndex !== simulationPhaseShown && phase) {
+        simulationPhaseShown = step.phaseIndex;
+        simulationHud.firstElementChild.textContent = `FASE ${step.phaseIndex + 1}/${scenario.phases.length}`;
+        simulationHud.lastElementChild.textContent = phase.title;
+        simulationHud.classList.remove('changed');
+        void simulationHud.offsetWidth;
+        simulationHud.classList.add('changed');
+      }
+      const cue = step.cue && (step.type !== 'blast' || time - step.start < 400) ? step.cue : phase ? `Fase ${step.phaseIndex + 1}: ${phase.title}` : '';
+      if (cue !== simulationCueShown) {
+        simulationCueShown = cue;
+        simulationCue.textContent = cue;
+      }
+      const playing = simulationFrame !== null;
+      const fade = playing ? Math.min(1, time / 250, (scenario.duration - time) / 250) : 1;
+      simulationStage.style.opacity = Math.max(0, fade);
+      simulationProgress.value = Math.round(time / scenario.duration * 1000);
+      simulationProgress.setAttribute('aria-valuetext', `${(time / 1000).toFixed(1)} de ${(scenario.duration / 1000).toFixed(1)} segundos${phase ? `, ${phase.title}` : ''}`);
+    }
+
+    function pauseSimulation() {
+      if (simulationFrame !== null) cancelAnimationFrame(simulationFrame);
+      simulationFrame = null;
+      simulationLastTime = null;
+      board.classList.remove('preview-playing');
+      simulationPlay.textContent = '▶ REPRODUCIR';
+      if (simulationLayer) renderSimulation();
+    }
+
+    function tickSimulation(now) {
+      if (simulationLastTime !== null) simulationElapsed += Math.min(now - simulationLastTime, 100) * simulationSpeed;
+      simulationLastTime = now;
+      if (simulationElapsed >= simulationScenario.duration) simulationElapsed = 0;
+      renderSimulation();
+      simulationFrame = requestAnimationFrame(tickSimulation);
+    }
+
+    function playSimulation() {
+      if (simulationFrame !== null) return;
+      if (simulationElapsed >= simulationScenario.duration) simulationElapsed = 0;
+      simulationLastTime = null;
+      simulationPlay.textContent = '⏸ PAUSAR';
+      board.classList.add('preview-playing');
+      simulationFrame = requestAnimationFrame(tickSimulation);
+    }
+
+    function stepSimulation(direction) {
+      pauseSimulation();
+      const bounds = [0, ...simulationScenario.steps.map(step => step.end)];
+      const target = direction > 0
+        ? bounds.find(bound => bound > simulationElapsed + 1)
+        : [...bounds].reverse().find(bound => bound < simulationElapsed - 1);
+      simulationElapsed = target === undefined ? (direction > 0 ? simulationScenario.duration : 0) : target;
+      renderSimulation();
+    }
+
+    function createEffectElement(className, parent) {
+      const element = document.createElement('span');
+      element.className = className;
+      parent.append(element);
+      return element;
+    }
+
+    function loadSimulationScenario() {
+      simulationScenario = compileScenario(simulationScenarios[simulationChoice.value]);
+      simulationLayer.className = `preview-layer ${simulationScenario.layerClass || ''}`.trim();
+      simulationLayer.querySelectorAll('.preview-opponent').forEach((opponent, index) => {
+        const [x, y] = simulationScenario.opponents[index];
+        place(opponent, { x, y });
+      });
+      simulationSpeeches.forEach(speech => speech.remove());
+      simulationSpeeches = new Map();
+      simulationPlayers.forEach(player => player.classList.remove('speaking'));
+      simulationScenario.steps.forEach(step => {
+        (step.speakers || []).forEach(({ player }) => {
+          if (simulationSpeeches.has(player)) return;
+          const speech = document.createElement('span');
+          speech.className = `preview-speech${player === 2 ? ' preview-speech-pair' : ''}`;
+          speech.hidden = true;
+          simulationPlayers[player].append(speech);
+          simulationSpeeches.set(player, speech);
+        });
+      });
+      simulationEffectsUnder.replaceChildren();
+      simulationEffectsOver.replaceChildren();
+      simulationScenario.effects.forEach(effect => {
+        if (effect.type === 'shake') return;
+        if (effect.type === 'grenade') {
+          effect.shadow = createEffectElement('preview-effect preview-grenade-shadow', simulationEffectsUnder);
+          effect.element = createEffectElement('preview-effect preview-grenade', simulationEffectsOver);
+        } else if (effect.type === 'flash') {
+          effect.element = createEffectElement('preview-flash', simulationEffectsOver);
+          effect.element.style.setProperty('--x', `${effect.at[0]}%`);
+          effect.element.style.setProperty('--y', `${effect.at[1]}%`);
+        } else {
+          effect.element = createEffectElement(`preview-effect preview-${effect.type}`, effect.type === 'scorch' ? simulationEffectsUnder : simulationEffectsOver);
+          setPoint(effect.element, effect.at[0], effect.at[1]);
+        }
+      });
+      simulationMarks.replaceChildren(...simulationScenario.phases.map((phase, index) => {
+        const mark = document.createElement('span');
+        mark.className = 'timeline-mark';
+        mark.style.left = `${phase.start / simulationScenario.duration * 100}%`;
+        mark.title = `Fase ${index + 1}: ${phase.title}`;
+        return mark;
+      }));
+      simulationElapsed = 0;
+      simulationPhaseShown = null;
+      simulationCueShown = '';
+    }
+
+    function startSimulation() {
+      if (downloadButton.disabled) {
+        alert('Espera a que termine la descarga antes de iniciar la prueba.');
+        simulationChoice.value = '';
+        return;
+      }
+      simulationLayer = document.createElement('div');
+      simulationLayer.className = 'preview-layer';
+      simulationLayer.setAttribute('aria-hidden', 'true');
+      simulationLayer.innerHTML = `
+        <div class="preview-stage">
+        <svg class="preview-warehouse" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+          <defs>
+            <pattern id="warehouse-floor" width="80" height="80" patternUnits="userSpaceOnUse">
+              <path d="M80 0H0V80" fill="none" stroke="#c2c1a8" stroke-opacity=".14" stroke-width="3"/>
+            </pattern>
+            <pattern id="warehouse-hazard" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="24" height="24" fill="#343a30"/>
+              <rect width="12" height="24" fill="#c5a849"/>
+            </pattern>
+          </defs>
+          <rect width="1000" height="1000" fill="#343d34"/>
+          <rect x="105" y="30" width="790" height="730" fill="#1e2721" opacity=".55"/>
+          <rect x="120" y="30" width="760" height="710" fill="#626655"/>
+          <rect x="120" y="30" width="760" height="710" fill="url(#warehouse-floor)"/>
+          <path d="M160 395H840M175 110V700M825 110V700" fill="none" stroke="#c4b969" stroke-width="3" stroke-dasharray="14 12" opacity=".35"/>
+          <rect x="360" y="740" width="280" height="40" fill="#8a8b70" opacity=".65"/>
+          <path d="M370 750H630M370 765H630" stroke="#ded7b8" stroke-width="3" opacity=".5"/>
+          <rect x="315" y="730" width="35" height="55" fill="url(#warehouse-hazard)"/>
+          <rect x="650" y="730" width="35" height="55" fill="url(#warehouse-hazard)"/>
+          <g fill="#aa8657" stroke="#4a3a29" stroke-width="7">
+            <rect class="warehouse-cover" x="210" y="125" width="65" height="65"/>
+            <rect class="warehouse-cover" x="280" y="125" width="65" height="65"/>
+            <rect class="warehouse-cover" x="710" y="210" width="80" height="45"/>
+          </g>
+          <g fill="none" stroke="#6b5032" stroke-width="5">
+            <path d="M210 125l65 65m0-65-65 65M280 125l65 65m0-65-65 65"/>
+            <path d="M720 218h60m-60 12h60m-60 12h60"/>
+          </g>
+          <g fill="#414b43" stroke="#b1b8a2" stroke-width="5">
+            <rect class="warehouse-cover" x="225" y="280" width="165" height="65"/>
+            <rect class="warehouse-cover" x="610" y="280" width="165" height="65"/>
+            <rect class="warehouse-cover" x="700" y="125" width="90" height="65"/>
+            <path d="M280 280v65m55-65v65M665 280v65m55-65v65M745 125v65"/>
+          </g>
+          <g fill="#526166" stroke="#acb7ac" stroke-width="4">
+            <circle class="warehouse-cover" cx="470" cy="170" r="23"/>
+            <circle class="warehouse-cover" cx="530" cy="170" r="23"/>
+            <path d="M457 170h26m34 0h26"/>
+          </g>
+          <path d="M360 740H120V30H880V740H640" fill="none" stroke="#292f27" stroke-width="24"/>
+          <path d="M360 740H120V30H880V740H640" fill="none" stroke="#ded7b8" stroke-width="12"/>
+          <path d="M120 140v90m0 180v90M880 140v90m0 180v90" stroke="#94b1ad" stroke-width="8"/>
+          <text x="500" y="90" text-anchor="middle" fill="#f3edc9" font-family="monospace" font-size="26">ALMACÉN</text>
+          <text x="500" y="315" text-anchor="middle" fill="#e1dcc1" font-family="monospace" font-size="16" opacity=".65">A-01</text>
+          <text x="745" y="825" text-anchor="middle" fill="#f3edc9" font-family="monospace" font-size="26">ENTRADA</text>
+        </svg>
+          <svg class="preview-trails" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+          <div class="preview-effects-under"></div>
+          <div class="preview-effects-over"></div>
+        </div>
+        <div class="preview-hud"><b></b><span></span></div>`;
+      simulationStage = simulationLayer.querySelector('.preview-stage');
+      simulationHud = simulationLayer.querySelector('.preview-hud');
+      simulationEffectsUnder = simulationLayer.querySelector('.preview-effects-under');
+      simulationEffectsOver = simulationLayer.querySelector('.preview-effects-over');
+      const trails = simulationLayer.querySelector('.preview-trails');
+      simulationTrails = simulationColors.map(color => Array.from({ length: trailSamples }, () => {
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('stroke', color);
+        trails.append(line);
+        return line;
+      }));
+      simulationGhosts = simulationColors.map(color => {
+        const ghost = document.createElement('span');
+        ghost.className = 'preview-ghost';
+        ghost.style.setProperty('--preview-color', color);
+        simulationEffectsUnder.before(ghost);
+        return ghost;
+      });
+      function createFigure(name, shortName, color, opponent) {
+        const player = document.createElement('div');
+        player.className = `preview-player${opponent ? ' preview-opponent preview-stationary' : ''}`;
+        player.style.setProperty('--preview-color', color);
+        player.innerHTML = `<span class="preview-shadow"></span>${opponent ? '' : '<span class="preview-vision"></span>'}<span class="preview-person"><svg viewBox="0 0 34 34" aria-hidden="true"><path class="preview-leg" d="M13 21l-3 9" stroke="#e8e5ce" stroke-width="4" stroke-linecap="round"/><path class="preview-leg second" d="M21 21l3 9" stroke="#e8e5ce" stroke-width="4" stroke-linecap="round"/><path d="M11 15 7 11 11 5M23 15l4-4-4-6" fill="none" stroke="#e8e5ce" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="12" width="14" height="12" rx="4" fill="${color}" stroke="#f1f0dd" stroke-width="1.5"/><path d="M13 17h8m-8 3h8" stroke="#f1f0dd" stroke-width="1" opacity=".7"/><circle cx="17" cy="9" r="6" fill="${color}" stroke="#f1f0dd" stroke-width="2"/><path d="M13 7h8M17 5V-2m-3 5h6" fill="none" stroke="#f1f0dd" stroke-width="1.5" stroke-linecap="round"/></svg></span><span class="preview-label"><span class="preview-full">${name}</span><span class="preview-short">${shortName}</span></span>`;
+        simulationEffectsOver.before(player);
+        return player;
+      }
+      simulationPlayers = simulationNames.map((name, index) =>
+        createFigure(name, simulationShortNames[index], simulationColors[Math.floor(index / 2)], false)
+      );
+      [1, 2].forEach(index => {
+        const opponent = createFigure(`RIVAL ${index}`, `R${index}`, '#8d2923', true);
+        opponent.style.setProperty('--heading', '180deg');
+      });
+      board.append(simulationLayer);
+      board.classList.add('preview-active');
+      pieceControls.inert = true;
+      downloadButton.disabled = true;
+      resetButton.disabled = true;
+      simulationControls.forEach(element => { element.hidden = false; });
+      loadSimulationScenario();
+      renderSimulation();
+      playSimulation();
+    }
+
+    simulationPlay.addEventListener('click', () => {
+      if (simulationFrame === null) playSimulation();
+      else pauseSimulation();
+    });
+    simulationRestart.addEventListener('click', () => {
+      pauseSimulation();
+      simulationElapsed = 0;
+      playSimulation();
+    });
+    simulationPrevious.addEventListener('click', () => stepSimulation(-1));
+    simulationNext.addEventListener('click', () => stepSimulation(1));
+    simulationSpeedGroup.addEventListener('click', event => {
+      const button = event.target.closest('[data-speed]');
+      if (!button) return;
+      simulationSpeed = Number(button.dataset.speed);
+      board.style.setProperty('--simulation-speed', simulationSpeed);
+      simulationSpeedGroup.querySelectorAll('[data-speed]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    });
+    simulationProgress.addEventListener('input', () => {
+      simulationElapsed = Math.min(simulationProgress.value / 1000 * simulationScenario.duration, simulationScenario.duration - 1);
+      simulationLastTime = null;
+      renderSimulation();
+    });
+    simulationChoice.addEventListener('change', () => {
+      if (!simulationLayer) {
+        startSimulation();
+        return;
+      }
+      pauseSimulation();
+      loadSimulationScenario();
+      renderSimulation();
+      playSimulation();
+    });
+    simulationClose.addEventListener('click', () => {
+      pauseSimulation();
+      simulationLayer.remove();
+      simulationLayer = null;
+      simulationScenario = null;
+      simulationPlayers = [];
+      simulationGhosts = [];
+      simulationTrails = [];
+      simulationSpeeches = new Map();
+      simulationCue.textContent = '';
+      board.classList.remove('preview-active');
+      pieceControls.inert = false;
+      downloadButton.disabled = false;
+      resetButton.disabled = false;
+      simulationChoice.value = '';
+      simulationControls.forEach(element => { element.hidden = true; });
+      simulationChoice.focus();
+    });
+    document.addEventListener('visibilitychange', () => { simulationLastTime = null; });
 
     function updateEditor() {
       const piece = pieces.find(item => item.id === selected);
