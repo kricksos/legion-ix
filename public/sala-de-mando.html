@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sala de mando · Legion IX</title>
+  <link rel="icon" type="image/jpeg" href="/logo-legion.jpg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Cinzel:wght@400;500;600;700;800;900&family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
+  <style>
+    :root { color-scheme: dark; font-family: "Montserrat", sans-serif; color: #e2e2e2; background: #121414; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #121414; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, .piece:focus-visible { outline: 2px solid #ffdc2e; outline-offset: 3px; }
+    .topbar { min-height: 72px; padding: 12px max(5%, calc((100% - 1152px) / 2)); display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid #4d4732; background: #121414; }
+    .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #fff6df; }
+    .brand svg { width: 40px; height: 40px; flex: none; }
+    .brand-copy { display: flex; flex-direction: column; gap: 4px; }
+    .brand-name { font: 700 24px "Cinzel", serif; line-height: 1; }
+    .brand-caption { color: #d0c6ab; font: 700 9px "JetBrains Mono", monospace; letter-spacing: .18em; }
+    .top-status { font: 10px "JetBrains Mono", monospace; letter-spacing: .13em; color: #d0c6ab; }
+    .top-status span { color: #ffd700; }
+    .back-link { color: #d0c6ab; font: bold 10px "JetBrains Mono", monospace; letter-spacing: .08em; text-decoration: none; }
+    .back-link:hover { color: #ffd700; }
+    .back-link:focus-visible { outline: 2px solid #ffdc2e; outline-offset: 3px; }
+    main { max-width: 1280px; margin: auto; padding: 64px 32px 64px; }
+    .heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 32px; padding-bottom: 32px; border-bottom: 1px solid #4d4732; }
+    .eyebrow, .section-kicker { color: #ffd700; font: bold 10px "JetBrains Mono", monospace; letter-spacing: .18em; }
+    h1 { margin: 12px 0 10px; font: 800 clamp(48px, 6vw, 72px)/1 "Barlow Condensed", sans-serif; color: #fff6df; text-transform: uppercase; }
+    h1 span { color: #ffd700; }
+    .subtitle { margin: 0; color: #d0c6ab; font-size: 14px; line-height: 1.6; }
+    .demo-badge { border-left: 2px solid #ffd700; color: #d0c6ab; padding: 8px 0 8px 16px; font: bold 10px "JetBrains Mono", monospace; letter-spacing: .1em; line-height: 1.6; }
+    .workspace { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .panel, .board-shell { border: 1px solid #4d4732; background: #1a1c1c; }
+    .panel { padding: 20px; }
+    .panel-title { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid #3a3d30; }
+    .panel-title h2 { margin: 0; color: #fff6df; font: 700 25px/1 "Barlow Condensed", sans-serif; letter-spacing: .04em; }
+    .panel-title span { color: #827e64; font: 10px monospace; }
+    .hint { margin: 15px 0; color: #a4a896; font-size: 12px; line-height: 1.6; }
+    .tools { display: grid; gap: 8px; }
+    .tool { display: flex; align-items: center; gap: 11px; width: 100%; padding: 10px; text-align: left; color: #e9e9dc; border: 1px solid #3e4335; background: #20251f; }
+    .tool:hover { border-color: #e4c739; background: #2a2e23; }
+    .tool-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; background: #343a2e; color: #e2c83f; }
+    .tool-icon svg, .piece svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .tool strong { display: block; font-size: 12px; }
+    .tool small { display: block; color: #939988; font-size: 10px; margin-top: 3px; }
+    .plus { margin-left: auto; color: #e1ca52; font-size: 19px; }
+    .editor { border-top: 1px solid #3a3d30; margin-top: 22px; padding-top: 17px; }
+    .editor label { display: block; margin: 12px 0 6px; color: #a8ad98; font: 10px monospace; letter-spacing: .08em; }
+    .editor input { width: 100%; padding: 10px; border: 1px solid #484e3c; background: #121612; color: #f2f0e2; }
+    .editor input:disabled { opacity: .45; }
+    .editor input[type="range"] { padding: 0; border: 0; accent-color: #e4c739; }
+    .range-value { float: right; color: #e4c739; }
+    .range-hint { margin: 4px 0 0; color: #939988; font-size: 10px; line-height: 1.4; }
+    .arrow-settings { margin-top: 12px; color: #a8ad98; font-size: 11px; }
+    .arrow-settings summary { cursor: pointer; }
+    .swatches { display: flex; gap: 8px; }
+    .swatch { width: 30px; height: 27px; padding: 0; border: 2px solid transparent; background: var(--swatch); }
+    .swatch[aria-pressed="true"] { border-color: #fff9d6; }
+    .swatch:disabled { opacity: .35; cursor: default; }
+    .delete { width: 100%; margin-top: 14px; padding: 10px; border: 1px solid #644740; background: transparent; color: #d6a49a; font: bold 10px monospace; letter-spacing: .07em; }
+    .delete:disabled { opacity: .35; cursor: default; }
+    .board-shell { min-width: 0; }
+    .board-top { min-height: 58px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; }
+    .board-title strong { display: block; color: #fff6df; font: 700 20px/1 "Barlow Condensed", sans-serif; letter-spacing: .06em; }
+    .board-title small { display: block; margin-top: 5px; color: #929985; font: 10px monospace; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .action { padding: 9px 11px; border: 1px solid #4b5140; color: #dedecf; background: #23281f; font: bold 10px monospace; letter-spacing: .04em; }
+    .action:hover { border-color: #e4c739; }
+    .action:disabled { opacity: .6; cursor: wait; }
+    .action-download { border-color: #ffd700; background: #ffd700; color: #3a3000; }
+    .map-select { display: flex; align-items: center; gap: 7px; color: #a8ad98; font: bold 10px monospace; letter-spacing: .04em; }
+    .map-select select { max-width: 175px; padding: 8px; border: 1px solid #4b5140; color: #dedecf; background: #23281f; font: 10px monospace; }
+    .map-select select:focus-visible { outline: 2px solid #ffdc2e; outline-offset: 3px; }
+    .map-wrap { padding: 0 12px 12px; }
+    .board { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1.55; min-height: 340px; background: #4a5542; touch-action: pan-y; }
+    .terrain, .uploaded, .grid { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .terrain { display: block; }
+    .terrain[hidden] { display: none; }
+    .uploaded { display: none; background-position: center; background-size: contain; background-repeat: no-repeat; background-color: #242a20; }
+    .grid { background-image: linear-gradient(#e2e8c91c 1px, transparent 1px), linear-gradient(90deg, #e2e8c91c 1px, transparent 1px); background-size: 10% 12.5%; }
+    .map-stamp { position: absolute; top: 15px; left: 16px; padding: 7px 9px; color: #d8ddbf; background: #1b231bbb; border-left: 2px solid #e4c43b; font: 10px monospace; letter-spacing: .09em; pointer-events: none; }
+    .compass { position: absolute; right: 16px; top: 13px; width: 37px; height: 37px; display: grid; place-items: center; border: 1px solid #d5dac18a; border-radius: 50%; color: #eceddc; font: bold 11px monospace; pointer-events: none; }
+    .piece { position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; color: #fff; background: none; border: none; transform: translate(-50%, -50%); touch-action: none; user-select: none; cursor: grab; }
+    .piece:active { cursor: grabbing; }
+    .piece.selected { z-index: 2; }
+    .piece-symbol { width: 36px; height: 36px; display: grid; place-items: center; background: var(--piece-color); border: 2px solid #f1f0dd; box-shadow: 0 2px 8px #0009; }
+    .piece[data-type="pair"] .piece-symbol { border-radius: 50%; }
+    .piece[data-type="flag"] .piece-symbol { border-radius: 3px; }
+    .piece[data-type="building"] .piece-symbol { border-radius: 2px; }
+    .piece[data-type="arrow"] .piece-symbol { position: relative; width: var(--arrow-length); height: 24px; color: var(--piece-color); background: transparent; border: 0; box-shadow: none; transform: rotate(var(--arrow-angle)); }
+    .piece[data-type="arrow"] .piece-symbol svg { width: 100%; height: 24px; stroke-width: 3; filter: drop-shadow(0 1px 2px #000); }
+    .arrow-handle { position: absolute; top: 50%; width: 20px; height: 20px; border: 2px solid #fff9d6; border-radius: 50%; background: #e4c739; box-shadow: 0 2px 6px #0009; transform: translate(-50%, -50%); visibility: hidden; cursor: crosshair; }
+    .arrow-handle[data-handle="start"] { left: 0; }
+    .arrow-handle[data-handle="end"] { left: 100%; }
+    .piece.selected .arrow-handle { visibility: visible; }
+    .piece.selected .piece-symbol { outline: 2px solid #ffdc2e; outline-offset: 4px; }
+    .piece.selected[data-type="arrow"] .piece-symbol { outline: 0; }
+    .piece-label { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 6px; background: #131811dc; color: #f0f0df; font: bold 9px monospace; letter-spacing: .03em; text-transform: uppercase; }
+    .board-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 0 16px 13px; color: #989e89; font: 10px monospace; letter-spacing: .03em; }
+    .board-bottom b { color: #e2c83f; }
+    .footnote { margin: 15px 0 0; color: #838b79; font-size: 11px; line-height: 1.6; }
+    @media (max-width: 760px) {
+      .topbar { min-height: 58px; padding: 12px 5%; }
+      .brand svg { width: 32px; height: 32px; }
+      .brand-name { font-size: 20px; }
+      .brand-caption { font-size: 8px; letter-spacing: .1em; }
+      .top-status { display: none; }
+      main { padding: 36px 5%; }
+      .heading { align-items: start; flex-direction: column; }
+      .workspace { grid-template-columns: 1fr; }
+      .panel { padding: 15px; }
+      .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tool { justify-content: center; gap: 6px; padding: 8px 4px; }
+      .tool-icon { width: 29px; height: 29px; }
+      .tool small, .plus { display: none; }
+      .tool strong { font-size: 10px; }
+      .editor { margin-top: 16px; }
+      .board { min-height: 300px; aspect-ratio: 1.1; }
+      .piece-label { max-width: 75px; font-size: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Legion-IX, inicio">
+      <svg aria-hidden="true" viewBox="0 0 1024 1024"><defs><filter id="room-brand-filter" color-interpolation-filters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1 -1 -1 0 2.86"/></filter></defs><image href="/logo-legion-vector.png" width="1024" height="1024" filter="url(#room-brand-filter)"/></svg>
+      <span class="brand-copy"><span class="brand-name">LEGION-IX</span><span class="brand-caption">COLECTIVO AIRSOFT · EST. 2019</span></span>
+    </a>
+    <div class="top-status"><span>●</span> SALA DE MANDO &nbsp; / &nbsp; PIZARRA TÁCTICA</div>
+    <a class="back-link" href="/">← VOLVER A LA WEB</a>
+  </header>
+  <main>
+    <div class="heading">
+      <div>
+        <div class="eyebrow">01 / CENTRO DE OPERACIONES</div>
+        <h1>Sala de <span>mando</span></h1>
+        <p class="subtitle">Organiza el campo de juego y mueve los elementos libremente.</p>
+      </div>
+      <div class="demo-badge">PIZARRA TÁCTICA / LEGION IX</div>
+    </div>
+    <div class="workspace">
+      <aside class="panel">
+        <div class="panel-title"><h2>ELEMENTOS</h2><span>01 — 04</span></div>
+        <p class="hint">Añade elementos y arrástralos por el mapa. Selecciona uno para editarlo.</p>
+        <div class="tools" id="tools">
+          <button class="tool" type="button" data-add="pair"><span class="tool-icon" data-icon="pair"></span><span><strong>Binomio</strong><small>Equipo de dos</small></span><span class="plus">+</span></button>
+          <button class="tool" type="button" data-add="flag"><span class="tool-icon" data-icon="flag"></span><span><strong>Objetivo</strong><small>Bandera o punto</small></span><span class="plus">+</span></button>
+          <button class="tool" type="button" data-add="building"><span class="tool-icon" data-icon="building"></span><span><strong>Estructura</strong><small>Casa o almacén</small></span><span class="plus">+</span></button>
+          <button class="tool" type="button" data-add="arrow"><span class="tool-icon" data-icon="arrow"></span><span><strong>Flecha</strong><small>Señalizar dirección</small></span><span class="plus">+</span></button>
+        </div>
+        <div class="editor">
+          <div class="section-kicker">/ ELEMENTO SELECCIONADO</div>
+          <label for="piece-name">NOMBRE</label>
+          <input id="piece-name" maxlength="24" placeholder="Selecciona un elemento" disabled>
+          <label>COLOR</label>
+          <div class="swatches" role="group" aria-label="Color del elemento">
+            <button type="button" class="swatch" style="--swatch:#39738a" data-color="#39738a" aria-label="Azul" disabled></button>
+            <button type="button" class="swatch" style="--swatch:#9d4c43" data-color="#9d4c43" aria-label="Rojo" disabled></button>
+            <button type="button" class="swatch" style="--swatch:#a38b35" data-color="#a38b35" aria-label="Amarillo" disabled></button>
+            <button type="button" class="swatch" style="--swatch:#707966" data-color="#707966" aria-label="Verde" disabled></button>
+          </div>
+          <div id="arrow-options" hidden>
+            <p class="range-hint">Arrastra la flecha para moverla o sus círculos para cambiar la dirección y la longitud.</p>
+            <details class="arrow-settings">
+              <summary>Ajuste preciso con teclado</summary>
+              <label for="arrow-angle">DIRECCIÓN <output class="range-value" id="angle-value" for="arrow-angle"></output></label>
+              <input id="arrow-angle" type="range" min="-180" max="180" step="1" value="0">
+              <p class="range-hint">0° apunta a la derecha; −90°, hacia arriba.</p>
+              <label for="arrow-length">LONGITUD <output class="range-value" id="length-value" for="arrow-length"></output></label>
+              <input id="arrow-length" type="range" min="30" max="1200" step="1" value="120">
+            </details>
+          </div>
+          <button class="delete" id="remove" type="button" disabled>ELIMINAR ELEMENTO</button>
+        </div>
+      </aside>
+      <section class="board-shell" aria-label="Pizarra del campo">
+        <div class="board-top">
+          <div class="board-title"><strong>CAMPO DE OPERACIONES</strong><small>SIMULACIÓN / VISTA SUPERIOR</small></div>
+          <div class="actions">
+            <label class="map-select" for="map-choice">MAPA
+              <select id="map-choice">
+                <option value="forest">Bosque y poblado</option>
+                <option value="urban">Zona urbana</option>
+                <option value="industrial">Complejo industrial</option>
+                <option value="open">Terreno abierto</option>
+                <option value="custom" disabled>Mapa personal</option>
+              </select>
+            </label>
+            <button class="action" id="upload-button" type="button">↑ CARGAR MAPA</button>
+            <input id="map-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+            <button class="action action-download" id="download" type="button">↓ DESCARGAR PNG</button>
+            <button class="action" id="reset" type="button">↺ REINICIAR FICHAS</button>
+          </div>
+        </div>
+        <div class="map-wrap">
+          <div class="board" id="board" aria-label="Mapa interactivo">
+            <svg class="terrain" data-map="forest" viewBox="0 0 1000 645" preserveAspectRatio="none" aria-hidden="true">
+              <rect width="1000" height="645" fill="#4a5742"/>
+              <path d="M0 85 Q160 20 308 95 T600 70 T1000 95 V0 H0Z" fill="#394b37"/>
+              <path d="M0 492 Q130 375 280 450 T505 480 T780 435 T1000 470 V645 H0Z" fill="#3c4e3b"/>
+              <path d="M-20 305 C150 240 235 285 355 337 S620 374 740 310 S925 220 1020 230" fill="none" stroke="#847f65" stroke-width="76"/>
+              <path d="M-20 305 C150 240 235 285 355 337 S620 374 740 310 S925 220 1020 230" fill="none" stroke="#9b9679" stroke-width="47" stroke-dasharray="1 2"/>
+              <path d="M440 -20 C450 110 390 176 440 270 S550 440 520 665" fill="none" stroke="#777961" stroke-width="51"/>
+              <path d="M440 -20 C450 110 390 176 440 270 S550 440 520 665" fill="none" stroke="#8e9074" stroke-width="31"/>
+              <g fill="#283a2b" opacity=".8">
+                <circle cx="90" cy="128" r="31"/><circle cx="145" cy="100" r="25"/><circle cx="175" cy="150" r="29"/><circle cx="240" cy="80" r="37"/>
+                <circle cx="770" cy="95" r="39"/><circle cx="840" cy="75" r="29"/><circle cx="925" cy="120" r="37"/><circle cx="895" cy="170" r="25"/>
+                <circle cx="85" cy="515" r="42"/><circle cx="160" cy="555" r="35"/><circle cx="235" cy="515" r="30"/><circle cx="315" cy="570" r="42"/>
+                <circle cx="728" cy="525" r="35"/><circle cx="800" cy="575" r="43"/><circle cx="900" cy="535" r="48"/><circle cx="960" cy="590" r="30"/>
+              </g>
+              <g fill="#333c30" stroke="#a19c7d" stroke-width="3">
+                <rect x="235" y="188" width="93" height="58" rx="2" transform="rotate(-8 281 217)"/>
+                <rect x="635" y="140" width="113" height="72" rx="2" transform="rotate(5 690 176)"/>
+                <rect x="640" y="415" width="100" height="55" rx="2" transform="rotate(-8 690 442)"/>
+                <rect x="325" y="432" width="75" height="58" rx="2" transform="rotate(4 362 461)"/>
+              </g>
+              <g fill="#dae0c3" opacity=".7" font-family="monospace" font-size="12" letter-spacing="3">
+                <text x="66" y="213">ZONA NORTE</text><text x="790" y="280">SECTOR ESTE</text><text x="50" y="440">ZONA SUR</text>
+              </g>
+            </svg>
+            <svg class="terrain" data-map="urban" viewBox="0 0 1000 645" preserveAspectRatio="none" aria-hidden="true" hidden>
+              <rect width="1000" height="645" fill="#777b6e"/>
+              <g fill="#495347">
+                <path d="M0 0h290v170H0zM350 0h290v170H350zM700 0h300v170H700z"/>
+                <path d="M0 225h290v190H0zM350 225h290v190H350zM700 225h300v190H700z"/>
+                <path d="M0 470h290v175H0zM350 470h290v175H350zM700 470h300v175H700z"/>
+              </g>
+              <g fill="#aaa992" opacity=".8">
+                <path d="M290 0h60v645h-60zM640 0h60v645h-60zM0 170h1000v55H0zM0 415h1000v55H0z"/>
+              </g>
+              <g fill="#323c33" stroke="#b1ae91" stroke-width="3">
+                <rect x="28" y="30" width="100" height="95"/><rect x="155" y="25" width="105" height="115"/>
+                <rect x="378" y="28" width="92" height="110"/><rect x="500" y="32" width="110" height="102"/>
+                <rect x="733" y="28" width="95" height="110"/><rect x="852" y="40" width="112" height="92"/>
+                <rect x="30" y="250" width="105" height="135"/><rect x="160" y="250" width="100" height="135"/>
+                <rect x="720" y="250" width="112" height="135"/><rect x="858" y="250" width="105" height="135"/>
+                <rect x="28" y="495" width="100" height="115"/><rect x="155" y="500" width="105" height="100"/>
+                <rect x="380" y="500" width="95" height="108"/><rect x="505" y="500" width="105" height="108"/>
+                <rect x="735" y="505" width="92" height="98"/><rect x="850" y="495" width="110" height="115"/>
+              </g>
+              <path d="M395 257h200v125H395z" fill="#75816b" stroke="#b1ae91" stroke-width="3"/>
+              <path d="M495 260v120M398 320h195" stroke="#a5ad92" stroke-width="8"/>
+              <g fill="#304e35"><circle cx="430" cy="285" r="15"/><circle cx="555" cy="285" r="15"/><circle cx="430" cy="355" r="15"/><circle cx="555" cy="355" r="15"/></g>
+              <g fill="#ecebd7" opacity=".75" font-family="monospace" font-size="12" letter-spacing="3">
+                <text x="412" y="243">PLAZA CENTRAL</text><text x="15" y="214">CALLE NORTE</text><text x="715" y="460">CALLE SUR</text>
+              </g>
+            </svg>
+            <svg class="terrain" data-map="industrial" viewBox="0 0 1000 645" preserveAspectRatio="none" aria-hidden="true" hidden>
+              <rect width="1000" height="645" fill="#656d60"/>
+              <path d="M0 40h1000v55H0zM0 540h1000v55H0zM40 0h55v645H40zM905 0h55v645h-55z" fill="#888a79"/>
+              <path d="M115 118h770v400H115z" fill="#737b6b" stroke="#abb09b" stroke-width="3" stroke-dasharray="14 8"/>
+              <g fill="#39433a" stroke="#c0baa0" stroke-width="3">
+                <rect x="145" y="145" width="255" height="135"/><rect x="445" y="145" width="215" height="105"/>
+                <rect x="145" y="320" width="200" height="135"/><rect x="385" y="315" width="180" height="140"/>
+              </g>
+              <g stroke="#8c9482" stroke-width="2">
+                <path d="M160 180h225M160 210h225M160 240h225M460 180h185M460 215h185"/>
+                <path d="M160 355h170M160 390h170M160 425h170M400 350h150M400 385h150M400 420h150"/>
+              </g>
+              <g fill="#889080" stroke="#bfc2aa" stroke-width="3">
+                <circle cx="735" cy="190" r="45"/><circle cx="835" cy="190" r="45"/>
+              </g>
+              <g fill="#4a6155" stroke="#bdc0a9" stroke-width="2">
+                <rect x="630" y="305" width="80" height="34"/><rect x="720" y="305" width="80" height="34"/><rect x="810" y="305" width="45" height="34"/>
+                <rect x="630" y="352" width="80" height="34"/><rect x="720" y="352" width="80" height="34"/><rect x="810" y="352" width="45" height="34"/>
+                <rect x="630" y="399" width="80" height="34"/><rect x="720" y="399" width="80" height="34"/><rect x="810" y="399" width="45" height="34"/>
+              </g>
+              <g fill="#ecebd7" opacity=".75" font-family="monospace" font-size="12" letter-spacing="3">
+                <text x="160" y="300">NAVES</text><text x="700" y="270">DEPÓSITOS</text><text x="660" y="460">CONTENEDORES</text>
+              </g>
+            </svg>
+            <svg class="terrain" data-map="open" viewBox="0 0 1000 645" preserveAspectRatio="none" aria-hidden="true" hidden>
+              <rect width="1000" height="645" fill="#798569"/>
+              <path d="M0 0h430L330 180 0 220z" fill="#667a59"/>
+              <path d="M430 0h570v205L740 185 600 95z" fill="#8d9675"/>
+              <path d="M0 260l310-35 155 200L0 500z" fill="#92967a"/>
+              <path d="M520 240l480-5v260l-340-45z" fill="#72845f"/>
+              <path d="M0 540l430-75 180 180H0zM700 495l300 25v125H830z" fill="#617658"/>
+              <path d="M-20 240C170 220 310 180 435 215S670 320 1020 230" fill="none" stroke="#afa88b" stroke-width="37"/>
+              <path d="M430 -20C390 100 430 185 480 260S570 450 650 665" fill="none" stroke="#a9a487" stroke-width="31"/>
+              <path d="M760 470c42-48 141-35 167 5s-10 75-83 70-111-35-84-75z" fill="#667e77" stroke="#aeb6a1" stroke-width="4"/>
+              <g fill="#344c35" opacity=".9">
+                <circle cx="75" cy="70" r="32"/><circle cx="130" cy="95" r="29"/><circle cx="195" cy="55" r="35"/>
+                <circle cx="785" cy="80" r="28"/><circle cx="850" cy="95" r="35"/><circle cx="930" cy="65" r="32"/>
+                <circle cx="80" cy="570" r="35"/><circle cx="150" cy="595" r="28"/><circle cx="220" cy="555" r="34"/>
+              </g>
+              <g fill="#3c483a" stroke="#c0bba0" stroke-width="3">
+                <rect x="240" y="310" width="95" height="62" transform="rotate(-8 288 341)"/>
+                <rect x="682" y="355" width="100" height="55" transform="rotate(6 732 383)"/>
+              </g>
+              <g fill="#f3f0d7" opacity=".8" font-family="monospace" font-size="12" letter-spacing="3">
+                <text x="75" y="190">CAMPO NORTE</text><text x="785" y="215">CAMPO ESTE</text><text x="780" y="570">LAGUNA</text>
+              </g>
+            </svg>
+            <div class="uploaded" id="uploaded"></div>
+            <div class="grid"></div>
+            <div class="map-stamp">CAMPO DE EJEMPLO / IX</div>
+            <div class="compass">N ↑</div>
+          </div>
+        </div>
+        <div class="board-bottom"><span><b>●</b> ARRASTRA PARA MOVER &nbsp; / &nbsp; SELECCIONA PARA EDITAR</span><span id="count"></span></div>
+      </section>
+    </div>
+    <p class="footnote">Al cambiar de mapa se conservan las fichas. La pizarra es pública y funciona en tu navegador: el mapa y las fichas no se guardan en el servidor y se perderán al recargar o cerrar la página. Descarga el PNG para conservar una imagen de tu táctica.</p>
+  </main>
+  <script>
+    const icons = {
+      pair: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19v-1.5a5.5 5.5 0 0 1 11 0V19M12 19v-1.5a5.5 5.5 0 0 1 9.5-3.8 5.4 5.4 0 0 1 1.5 3.8V19"/></svg>',
+      flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V3m0 1c5-3 8 3 14 0v9c-6 3-9-3-14 0"/></svg>',
+      building: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/></svg>',
+      arrow: '<svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 12h88M82 3l12 9-12 9"/></svg>'
+    };
+    const initialPieces = [
+      { type: 'pair', name: 'Binomio Alfa', color: '#39738a', x: 19, y: 40 },
+      { type: 'pair', name: 'Binomio Bravo', color: '#39738a', x: 36, y: 72 },
+      { type: 'flag', name: 'Objetivo A', color: '#a38b35', x: 51, y: 28 },
+      { type: 'flag', name: 'Objetivo B', color: '#9d4c43', x: 82, y: 53 },
+      { type: 'building', name: 'Almacén', color: '#707966', x: 69, y: 33 },
+      { type: 'building', name: 'Casa', color: '#707966', x: 67, y: 72 },
+      { type: 'arrow', name: 'Dirección', color: '#a38b35', x: 35, y: 43, angle: -20, length: 140 }
+    ];
+    const board = document.querySelector('#board');
+    const nameInput = document.querySelector('#piece-name');
+    const removeButton = document.querySelector('#remove');
+    const swatches = [...document.querySelectorAll('.swatch')];
+    const count = document.querySelector('#count');
+    const uploaded = document.querySelector('#uploaded');
+    const fileInput = document.querySelector('#map-file');
+    const downloadButton = document.querySelector('#download');
+    const mapChoice = document.querySelector('#map-choice');
+    const terrains = [...document.querySelectorAll('.terrain')];
+    const arrowOptions = document.querySelector('#arrow-options');
+    const angleInput = document.querySelector('#arrow-angle');
+    const lengthInput = document.querySelector('#arrow-length');
+    const angleValue = document.querySelector('#angle-value');
+    const lengthValue = document.querySelector('#length-value');
+    let pieces = [];
+    let selected = null;
+    let imageUrl = null;
+    let imageLoadId = 0;
+    let nextId = 1;
+
+    document.querySelectorAll('[data-icon]').forEach(icon => { icon.innerHTML = icons[icon.dataset.icon]; });
+
+    function updateEditor() {
+      const piece = pieces.find(item => item.id === selected);
+      nameInput.disabled = !piece;
+      removeButton.disabled = !piece;
+      nameInput.value = piece ? piece.name : '';
+      arrowOptions.hidden = !piece || piece.type !== 'arrow';
+      if (piece && piece.type === 'arrow') {
+        angleInput.value = piece.angle;
+        lengthInput.max = Math.max(1200, piece.length);
+        lengthInput.value = piece.length;
+        angleValue.textContent = `${piece.angle}°`;
+        lengthValue.textContent = `${piece.length} px`;
+      }
+      swatches.forEach(button => {
+        button.disabled = !piece;
+        button.setAttribute('aria-pressed', String(Boolean(piece && piece.color === button.dataset.color)));
+      });
+    }
+
+    function place(element, piece) {
+      element.style.left = `${piece.x}%`;
+      element.style.top = `${piece.y}%`;
+    }
+
+    function render() {
+      board.querySelectorAll('.piece').forEach(element => element.remove());
+      pieces.forEach(piece => {
+        const element = document.createElement('button');
+        element.type = 'button';
+        element.className = `piece${piece.id === selected ? ' selected' : ''}`;
+        element.dataset.type = piece.type;
+        element.dataset.id = piece.id;
+        element.setAttribute('aria-label', `${piece.name || 'Elemento sin nombre'}. Arrastra o usa las flechas para mover.`);
+        element.style.setProperty('--piece-color', piece.color);
+        if (piece.type === 'arrow') {
+          element.style.setProperty('--arrow-angle', `${piece.angle}deg`);
+          element.style.setProperty('--arrow-length', `${piece.length}px`);
+        }
+        place(element, piece);
+        const symbol = document.createElement('span');
+        symbol.className = 'piece-symbol';
+        symbol.innerHTML = icons[piece.type];
+        if (piece.type === 'arrow') {
+          ['start', 'end'].forEach(side => {
+            const handle = document.createElement('span');
+            handle.className = 'arrow-handle';
+            handle.dataset.handle = side;
+            handle.setAttribute('aria-hidden', 'true');
+            symbol.append(handle);
+          });
+        }
+        const label = document.createElement('span');
+        label.className = 'piece-label';
+        label.textContent = piece.name || 'Sin nombre';
+        element.append(symbol, label);
+        board.append(element);
+      });
+      count.textContent = `${String(pieces.length).padStart(2, '0')} ELEMENTOS`;
+      updateEditor();
+    }
+
+    function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
+    function moveToPointer(piece, element, event, offsetX, offsetY) {
+      const rect = board.getBoundingClientRect();
+      let x = event.clientX - offsetX;
+      let y = event.clientY - offsetY;
+      if (piece.type === 'arrow') {
+        const symbol = element.querySelector('.piece-symbol').getBoundingClientRect();
+        const anchorX = rect.left + rect.width * piece.x / 100;
+        const anchorY = rect.top + rect.height * piece.y / 100;
+        const minX = anchorX + rect.left + 10 - symbol.left;
+        const maxX = anchorX + rect.right - 10 - symbol.right;
+        const minY = anchorY + rect.top + 10 - symbol.top;
+        const maxY = anchorY + rect.bottom - 10 - symbol.bottom;
+        if (minX <= maxX) x = clamp(x, minX, maxX);
+        if (minY <= maxY) y = clamp(y, minY, maxY);
+      }
+      piece.x = clamp((x - rect.left) / rect.width * 100, 4, 96);
+      piece.y = clamp((y - rect.top) / rect.height * 100, 7, 93);
+    }
+
+    function resizeArrow(piece, element, handle, event) {
+      const rect = board.getBoundingClientRect();
+      const symbol = element.querySelector('.piece-symbol').getBoundingClientRect();
+      const centerX = symbol.left + symbol.width / 2;
+      const centerY = symbol.top + symbol.height / 2;
+      const angle = piece.angle * Math.PI / 180;
+      const directionX = Math.cos(angle) * piece.length / 2;
+      const directionY = Math.sin(angle) * piece.length / 2;
+      const fixedX = centerX + (handle.dataset.handle === 'start' ? directionX : -directionX);
+      const fixedY = centerY + (handle.dataset.handle === 'start' ? directionY : -directionY);
+      const handleRect = handle.getBoundingClientRect();
+      const offsetX = event.clientX - (handleRect.left + handleRect.width / 2);
+      const offsetY = event.clientY - (handleRect.top + handleRect.height / 2);
+      const centerOffsetX = centerX - (rect.left + rect.width * piece.x / 100);
+      const centerOffsetY = centerY - (rect.top + rect.height * piece.y / 100);
+      return nextEvent => {
+        const movingX = clamp(nextEvent.clientX - offsetX, rect.left + 10, rect.right - 10);
+        const movingY = clamp(nextEvent.clientY - offsetY, rect.top + 10, rect.bottom - 10);
+        const startX = handle.dataset.handle === 'start' ? movingX : fixedX;
+        const startY = handle.dataset.handle === 'start' ? movingY : fixedY;
+        const endX = handle.dataset.handle === 'end' ? movingX : fixedX;
+        const endY = handle.dataset.handle === 'end' ? movingY : fixedY;
+        const length = Math.hypot(endX - startX, endY - startY);
+        if (length < 30) return;
+        piece.angle = Math.round(Math.atan2(endY - startY, endX - startX) * 180 / Math.PI);
+        piece.length = Math.round(length);
+        piece.x = ((startX + endX) / 2 - rect.left - centerOffsetX) / rect.width * 100;
+        piece.y = ((startY + endY) / 2 - rect.top - centerOffsetY) / rect.height * 100;
+        element.style.setProperty('--arrow-angle', `${piece.angle}deg`);
+        element.style.setProperty('--arrow-length', `${piece.length}px`);
+        place(element, piece);
+        updateEditor();
+      };
+    }
+
+    board.addEventListener('pointerdown', event => {
+      const element = event.target.closest('.piece');
+      if (!element || event.button !== 0) return;
+      const piece = pieces.find(item => item.id === Number(element.dataset.id));
+      selected = piece.id;
+      board.querySelectorAll('.piece').forEach(item => item.classList.toggle('selected', item === element));
+      updateEditor();
+      const rect = board.getBoundingClientRect();
+      const offsetX = event.clientX - (rect.left + rect.width * piece.x / 100);
+      const offsetY = event.clientY - (rect.top + rect.height * piece.y / 100);
+      element.setPointerCapture(event.pointerId);
+      const handle = event.target.closest('.arrow-handle');
+      const move = handle && piece.type === 'arrow'
+        ? resizeArrow(piece, element, handle, event)
+        : nextEvent => { moveToPointer(piece, element, nextEvent, offsetX, offsetY); place(element, piece); };
+      const end = () => { element.removeEventListener('pointermove', move); element.removeEventListener('pointerup', end); element.removeEventListener('pointercancel', end); };
+      element.addEventListener('pointermove', move);
+      element.addEventListener('pointerup', end);
+      element.addEventListener('pointercancel', end);
+    });
+
+    board.addEventListener('keydown', event => {
+      const element = event.target.closest('.piece');
+      if (!element || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      const piece = pieces.find(item => item.id === Number(element.dataset.id));
+      selected = piece.id;
+      if (event.key === 'ArrowLeft') piece.x = clamp(piece.x - 1, 4, 96);
+      if (event.key === 'ArrowRight') piece.x = clamp(piece.x + 1, 4, 96);
+      if (event.key === 'ArrowUp') piece.y = clamp(piece.y - 1, 7, 93);
+      if (event.key === 'ArrowDown') piece.y = clamp(piece.y + 1, 7, 93);
+      place(element, piece);
+      board.querySelectorAll('.piece').forEach(item => item.classList.toggle('selected', item === element));
+      updateEditor();
+    });
+
+    board.addEventListener('click', event => {
+      if (event.detail !== 0) return;
+      const element = event.target.closest('.piece');
+      if (!element) return;
+      selected = Number(element.dataset.id);
+      board.querySelectorAll('.piece').forEach(item => item.classList.toggle('selected', item === element));
+      updateEditor();
+    });
+
+    document.querySelector('#tools').addEventListener('click', event => {
+      const button = event.target.closest('[data-add]');
+      if (!button) return;
+      const type = button.dataset.add;
+      const names = { pair: 'Nuevo binomio', flag: 'Nuevo objetivo', building: 'Nueva estructura', arrow: 'Dirección' };
+      const colors = { pair: '#39738a', flag: '#a38b35', building: '#707966', arrow: '#a38b35' };
+      const piece = { id: nextId++, type, name: names[type], color: colors[type], x: 48 + (pieces.length % 3) * 4, y: 48 + (pieces.length % 3) * 5 };
+      if (type === 'arrow') { piece.angle = 0; piece.length = 120; }
+      pieces.push(piece);
+      selected = piece.id;
+      render();
+    });
+    nameInput.addEventListener('input', () => {
+      const piece = pieces.find(item => item.id === selected);
+      if (!piece) return;
+      piece.name = nameInput.value;
+      const element = board.querySelector(`.piece[data-id="${piece.id}"]`);
+      element.querySelector('.piece-label').textContent = piece.name || 'Sin nombre';
+      element.setAttribute('aria-label', `${piece.name || 'Elemento sin nombre'}. Arrastra o usa las flechas para mover.`);
+    });
+    [angleInput, lengthInput].forEach(input => input.addEventListener('input', () => {
+      const piece = pieces.find(item => item.id === selected);
+      if (!piece || piece.type !== 'arrow') return;
+      piece.angle = Number(angleInput.value);
+      piece.length = Number(lengthInput.value);
+      const element = board.querySelector(`.piece[data-id="${piece.id}"]`);
+      element.style.setProperty('--arrow-angle', `${piece.angle}deg`);
+      element.style.setProperty('--arrow-length', `${piece.length}px`);
+      angleValue.textContent = `${piece.angle}°`;
+      lengthValue.textContent = `${piece.length} px`;
+    }));
+    swatches.forEach(button => button.addEventListener('click', () => {
+      const piece = pieces.find(item => item.id === selected);
+      if (!piece) return;
+      piece.color = button.dataset.color;
+      render();
+    }));
+    removeButton.addEventListener('click', () => {
+      pieces = pieces.filter(item => item.id !== selected);
+      selected = null;
+      render();
+    });
+    function resetPieces() {
+      pieces = initialPieces.map(piece => ({ ...piece, id: nextId++ }));
+      selected = null;
+      render();
+    }
+    document.querySelector('#reset').addEventListener('click', () => {
+      if (confirm('¿Restablecer las fichas del ejemplo? Se perderán los cambios realizados en ellas.')) resetPieces();
+    });
+    document.querySelector('#upload-button').addEventListener('click', () => fileInput.click());
+    function showMap() {
+      const selectedMap = mapChoice.value;
+      terrains.forEach(terrain => terrain.toggleAttribute('hidden', terrain.dataset.map !== selectedMap));
+      uploaded.style.display = selectedMap === 'custom' ? 'block' : 'none';
+      document.querySelector('.map-stamp').textContent = `${mapChoice.selectedOptions[0].textContent.toUpperCase()} / IX`;
+    }
+    mapChoice.addEventListener('change', showMap);
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+        alert('Selecciona una imagen PNG, JPG o WebP.');
+        fileInput.value = '';
+        return;
+      }
+      const nextUrl = URL.createObjectURL(file);
+      const loadId = ++imageLoadId;
+      const image = new Image();
+      image.onload = () => {
+        if (loadId !== imageLoadId) {
+          URL.revokeObjectURL(nextUrl);
+          return;
+        }
+        uploaded.style.backgroundImage = `url("${nextUrl}")`;
+        if (imageUrl) URL.revokeObjectURL(imageUrl);
+        imageUrl = nextUrl;
+        mapChoice.querySelector('option[value="custom"]').disabled = false;
+        mapChoice.value = 'custom';
+        showMap();
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(nextUrl);
+        if (loadId === imageLoadId) alert('No se ha podido abrir la imagen. Prueba con otro archivo.');
+      };
+      image.src = nextUrl;
+      fileInput.value = '';
+    });
+
+    function loadImage(source) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('No se pudo preparar una imagen para la descarga.'));
+        image.src = source;
+      });
+    }
+
+    async function svgImage(svg) {
+      const source = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+      try {
+        return await loadImage(source);
+      } finally {
+        URL.revokeObjectURL(source);
+      }
+    }
+
+    async function downloadBoard() {
+      const rect = board.getBoundingClientRect();
+      if (!rect.width || !rect.height) throw new Error('El mapa no tiene un tamaño válido.');
+      const width = Math.round(rect.width);
+      const height = Math.round(rect.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = width * 2;
+      canvas.height = height * 2;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Este navegador no permite generar la imagen.');
+      ctx.scale(2, 2);
+
+      const selectedMap = mapChoice.value;
+      const mapName = mapChoice.selectedOptions[0].textContent.toUpperCase();
+      const background = selectedMap === 'custom'
+        ? imageUrl
+        : new XMLSerializer().serializeToString(document.querySelector(`.terrain[data-map="${selectedMap}"]`));
+      const snapshots = pieces.map(piece => {
+        const element = board.querySelector(`.piece[data-id="${piece.id}"]`);
+        const symbol = element.querySelector('.piece-symbol').getBoundingClientRect();
+        const label = element.querySelector('.piece-label').getBoundingClientRect();
+        return {
+          ...piece,
+          centerX: symbol.left + symbol.width / 2 - rect.left,
+          centerY: symbol.top + symbol.height / 2 - rect.top,
+          labelX: label.left - rect.left,
+          labelY: label.top - rect.top,
+          labelWidth: label.width,
+          labelHeight: label.height
+        };
+      }).sort((a, b) => Number(a.id === selected) - Number(b.id === selected));
+      if (!background) throw new Error('No se encuentra el mapa seleccionado.');
+      const mapImage = selectedMap === 'custom' ? await loadImage(background) : await svgImage(background);
+      if (selectedMap === 'custom') {
+        ctx.fillStyle = '#242a20';
+        ctx.fillRect(0, 0, width, height);
+        const scale = Math.min(width / mapImage.width, height / mapImage.height);
+        const imageWidth = mapImage.width * scale;
+        const imageHeight = mapImage.height * scale;
+        ctx.drawImage(mapImage, (width - imageWidth) / 2, (height - imageHeight) / 2, imageWidth, imageHeight);
+      } else {
+        ctx.drawImage(mapImage, 0, 0, width, height);
+      }
+
+      ctx.strokeStyle = 'rgba(226,232,201,0.11)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < width; x += width / 10) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+      }
+      for (let y = 0; y < height; y += height / 8) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+      }
+      const stamp = `${mapName} / IX`;
+      ctx.font = '10px monospace';
+      ctx.fillStyle = 'rgba(27,35,27,0.75)';
+      ctx.fillRect(16, 15, ctx.measureText(stamp).width + 20, 25);
+      ctx.fillStyle = '#e4c43b';
+      ctx.fillRect(16, 15, 2, 25);
+      ctx.fillStyle = '#d8ddbf';
+      ctx.fillText(stamp, 25, 31);
+      ctx.beginPath();
+      ctx.arc(width - 34.5, 31.5, 18, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(213,218,193,0.55)';
+      ctx.stroke();
+      ctx.font = 'bold 11px monospace';
+      ctx.fillStyle = '#eceddc';
+      ctx.textAlign = 'center';
+      ctx.fillText('N ↑', width - 34.5, 35);
+      ctx.textAlign = 'left';
+
+      const symbolImages = {};
+      for (const type of new Set(snapshots.filter(piece => piece.type !== 'arrow').map(piece => piece.type))) {
+        const svg = icons[type].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ');
+        symbolImages[type] = await svgImage(svg);
+      }
+      for (const piece of snapshots) {
+        ctx.save();
+        ctx.translate(piece.centerX, piece.centerY);
+        if (piece.type === 'arrow') {
+          ctx.rotate(piece.angle * Math.PI / 180);
+          ctx.strokeStyle = piece.color;
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.shadowColor = '#000';
+          ctx.shadowBlur = 4;
+          ctx.beginPath();
+          ctx.moveTo(-piece.length * 0.46, 0);
+          ctx.lineTo(piece.length * 0.44, 0);
+          ctx.moveTo(piece.length * 0.32, -9);
+          ctx.lineTo(piece.length * 0.44, 0);
+          ctx.lineTo(piece.length * 0.32, 9);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = piece.color;
+          ctx.strokeStyle = '#f1f0dd';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          if (piece.type === 'pair') ctx.arc(0, 0, 17, 0, Math.PI * 2);
+          else ctx.rect(-17, -17, 34, 34);
+          ctx.fill();
+          ctx.stroke();
+          ctx.drawImage(symbolImages[piece.type], -10.5, -10.5, 21, 21);
+        }
+        ctx.restore();
+        ctx.fillStyle = 'rgba(19,24,17,0.86)';
+        ctx.fillRect(piece.labelX, piece.labelY, piece.labelWidth, piece.labelHeight);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(piece.labelX + 5, piece.labelY, piece.labelWidth - 10, piece.labelHeight);
+        ctx.clip();
+        ctx.font = 'bold 9px monospace';
+        ctx.fillStyle = '#f0f0df';
+        ctx.textBaseline = 'middle';
+        ctx.fillText((piece.name || 'Sin nombre').toUpperCase(), piece.labelX + 6, piece.labelY + piece.labelHeight / 2);
+        ctx.restore();
+      }
+
+      const blob = await new Promise((resolve, reject) => canvas.toBlob(result => {
+        if (result) resolve(result);
+        else reject(new Error('No se pudo generar el archivo PNG.'));
+      }, 'image/png'));
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'legion-ix-sala-de-mando.png';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
+    downloadButton.addEventListener('click', async () => {
+      downloadButton.disabled = true;
+      try {
+        await downloadBoard();
+      } catch (error) {
+        console.error('Error al descargar la pizarra:', error);
+        alert('No se ha podido descargar la imagen. Comprueba el mapa e inténtalo de nuevo.');
+      } finally {
+        downloadButton.disabled = false;
+      }
+    });
+    showMap();
+    resetPieces();
+  </script>
+</body>
+</html>

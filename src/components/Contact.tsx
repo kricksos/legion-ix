@@ -1,53 +1,52 @@
-import { useState, useEffect, type FormEvent } from 'react';
-import { ArrowRight, Mail, Radio, Send } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { ArrowRight, Radio, Send } from 'lucide-react';
 import { motion } from 'motion/react';
+
+const contactEmail = 'contact.leg.ix@gmail.com';
+const contactFormUrl = import.meta.env.VITE_CONTACT_SCRIPT_URL?.trim();
 
 export default function Contact() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState(false);
-  const [contactEmail, setContactEmail] = useState('jsfarma@gmail.com');
-
-  useEffect(() => {
-    async function fetchEmail() {
-      try {
-        const response = await fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vQ9NwZ3Q9PrxoT6jeH96bIMbp0nIPYO1vXlWK8kFEhVF25Lx356cU5zE3ORfRocadvjqycOrFZqvK1l/pub?output=csv');
-        if (response.ok) {
-          const text = await response.text();
-          const email = text.split(/\r?\n/)[0]?.trim();
-          if (email && email.includes('@')) {
-            setContactEmail(email);
-          }
-        }
-      } catch (err) {
-        console.error('Error fetching contact email:', err);
-      }
-    }
-    fetchEmail();
-  }, []);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!contactFormUrl) {
+      setError(true);
+      return;
+    }
     setLoading(true);
     setSuccess(false);
     setError(false);
 
     const form = e.currentTarget;
     const formData = new FormData(form);
+    const body = new URLSearchParams();
+    for (const field of ['nombre', 'email', 'mensaje']) {
+      const value = formData.get(field);
+      if (typeof value !== 'string') {
+        console.error(`Falta el campo de contacto: ${field}`);
+        setError(true);
+        setLoading(false);
+        return;
+      }
+      body.set(field, value);
+    }
 
     try {
-      const response = await fetch('https://script.google.com/macros/s/AKfycbyPp4KLTi5N1Gp19z5L1Ex6aYNwxwOGkC6wLAxAsvxFZoR_LzdQswesK_OVrBLM6bjHYA/exec', {
+      const response = await fetch(contactFormUrl, {
         method: 'POST',
-        body: formData,
+        body,
       });
 
-      if (response.ok) {
-        setSuccess(true);
-        form.reset();
-      } else {
-        console.error('Error enviando la transmisión');
-        setError(true);
+      if (!response.ok) throw new Error(`El servicio de contacto respondió con HTTP ${response.status}.`);
+      const result: unknown = await response.json();
+      if (!result || typeof result !== 'object' || !('ok' in result) || result.ok !== true) {
+        throw new Error('El servicio de contacto no confirmó el envío.');
       }
+      setSuccess(true);
+      form.reset();
     } catch (error) {
       console.error('Error de red:', error);
       setError(true);
@@ -106,17 +105,18 @@ export default function Contact() {
             <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
               <div>
                 <label htmlFor="name" className="mb-2 block font-mono text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Nombre</label>
-                <input type="text" id="name" name="nombre" autoComplete="name" required className="min-h-12 w-full border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body text-sm text-on-surface outline-none transition-colors placeholder:text-on-surface-variant/60 focus:border-primary-container focus-visible:ring-1 focus-visible:ring-primary-container" placeholder="Tu nombre" />
+                <input type="text" id="name" name="nombre" autoComplete="name" maxLength={120} required className="min-h-12 w-full border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body text-sm text-on-surface outline-none transition-colors placeholder:text-on-surface-variant/60 focus:border-primary-container focus-visible:ring-1 focus-visible:ring-primary-container" placeholder="Tu nombre" />
               </div>
               <div>
                 <label htmlFor="email" className="mb-2 block font-mono text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Email</label>
-                <input type="email" id="email" name="email" autoComplete="email" required className="min-h-12 w-full border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body text-sm text-on-surface outline-none transition-colors placeholder:text-on-surface-variant/60 focus:border-primary-container focus-visible:ring-1 focus-visible:ring-primary-container" placeholder="tu@email.com" />
+                <input type="email" id="email" name="email" autoComplete="email" maxLength={254} required className="min-h-12 w-full border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body text-sm text-on-surface outline-none transition-colors placeholder:text-on-surface-variant/60 focus:border-primary-container focus-visible:ring-1 focus-visible:ring-primary-container" placeholder="tu@email.com" />
               </div>
               <div>
                 <label htmlFor="message" className="mb-2 block font-mono text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Mensaje</label>
-                <textarea id="message" name="mensaje" required rows={4} className="w-full resize-y border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body text-sm text-on-surface outline-none transition-colors placeholder:text-on-surface-variant/60 focus:border-primary-container focus-visible:ring-1 focus-visible:ring-primary-container" placeholder="Escribe tu mensaje" />
+                <textarea id="message" name="mensaje" maxLength={5000} required rows={4} className="w-full resize-y border border-outline-variant bg-surface-container-lowest px-4 py-3 font-body text-sm text-on-surface outline-none transition-colors placeholder:text-on-surface-variant/60 focus:border-primary-container focus-visible:ring-1 focus-visible:ring-primary-container" placeholder="Escribe tu mensaje" />
               </div>
-              <button type="submit" disabled={loading} className="group inline-flex min-h-12 w-full items-center justify-center gap-3 bg-primary-container px-5 font-mono text-xs font-bold uppercase tracking-widest text-on-primary transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50">
+              {!contactFormUrl && <p role="status" className="border border-amber-300/40 bg-amber-950/20 px-4 py-3 font-body text-sm text-amber-100">El formulario todavía no está disponible. Puedes escribirnos directamente al correo indicado.</p>}
+              <button type="submit" disabled={loading || !contactFormUrl} className="group inline-flex min-h-12 w-full items-center justify-center gap-3 bg-primary-container px-5 font-mono text-xs font-bold uppercase tracking-widest text-on-primary transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50">
                 {loading ? (
                   <>
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-on-primary border-t-transparent" />

@@ -10,13 +10,13 @@ const navigationLinks = [
   { label: 'El equipo', href: '#intel' },
   { label: 'Eventos', href: '#calendar' },
   { label: 'Galería', href: '#gallery' },
+  { label: 'Sala de mando', href: '/sala-de-mando.html' },
 ];
 
 export default function TopNavBar() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);
   const [adminPanelOpen, setAdminPanelOpen] = useState(false);
-  const { user, isAdmin, loading } = useAuth();
+  const { user, isAdmin, loading, authDialogOpen, openAuthDialog, closeAuthDialog } = useAuth();
 
   return (
     <>
@@ -24,7 +24,7 @@ export default function TopNavBar() {
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-3 md:px-16 md:py-4">
           <BrandLockup href="#inicio" ariaLabel="Legion-IX, inicio" filterId="header-brand-mark-filter" />
 
-          <div className="hidden items-center gap-8 md:flex">
+          <div className="hidden items-center gap-8 xl:flex">
             {navigationLinks.map((link) => (
               <a key={link.href} className="font-mono text-xs font-bold uppercase tracking-widest text-on-surface-variant transition-colors hover:text-emerald-200" href={link.href}>
                 {link.label}
@@ -44,7 +44,7 @@ export default function TopNavBar() {
               </button>
             ) : user ? (
               <>
-                <button type="button" onClick={() => setAuthOpen(true)} aria-label="Abrir cuenta" className="inline-flex h-10 items-center justify-center gap-2 border border-outline-variant px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-on-surface-variant transition-colors hover:border-primary-container hover:text-primary-container">
+                <button type="button" onClick={openAuthDialog} aria-label="Abrir cuenta" className="inline-flex h-10 items-center justify-center gap-2 border border-outline-variant px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-on-surface-variant transition-colors hover:border-primary-container hover:text-primary-container">
                   <UserRound className="h-4 w-4" />
                   <span className="hidden sm:inline">Cuenta</span>
                 </button>
@@ -56,15 +56,15 @@ export default function TopNavBar() {
                 )}
               </>
             ) : (
-              <button type="button" onClick={() => setAuthOpen(true)} aria-label="Iniciar sesión" className="inline-flex h-10 items-center justify-center gap-2 border border-outline-variant px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-on-surface-variant transition-colors hover:border-primary-container hover:text-primary-container">
+              <button type="button" onClick={openAuthDialog} aria-label="Iniciar sesión" className="inline-flex h-10 items-center justify-center gap-2 border border-outline-variant px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-on-surface-variant transition-colors hover:border-primary-container hover:text-primary-container">
                 <UserRound className="h-4 w-4" />
                 <span className="hidden sm:inline">Acceder</span>
               </button>
             )}
-            <a className="hidden bg-primary-container px-5 py-3 font-mono text-xs font-bold uppercase tracking-widest text-on-primary transition-colors hover:bg-primary md:inline-flex" href="#contact">Únete al equipo</a>
+            <a className="hidden bg-primary-container px-5 py-3 font-mono text-xs font-bold uppercase tracking-widest text-on-primary transition-colors hover:bg-primary xl:inline-flex" href="#contact">Únete al equipo</a>
             <button
               type="button"
-              className="inline-flex h-10 w-10 items-center justify-center border border-outline-variant text-primary transition-colors hover:border-primary-container md:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center border border-outline-variant text-primary transition-colors hover:border-primary-container xl:hidden"
               aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
               aria-expanded={menuOpen}
               aria-controls="mobile-navigation"
@@ -76,14 +76,14 @@ export default function TopNavBar() {
         </div>
 
         {menuOpen && (
-          <div id="mobile-navigation" className="border-t border-outline-variant bg-surface px-5 py-4 shadow-xl md:hidden">
+          <div id="mobile-navigation" className="border-t border-outline-variant bg-surface px-5 py-4 shadow-xl xl:hidden">
             <div className="mx-auto flex max-w-7xl flex-col">
               {navigationLinks.map((link) => (
                 <a key={link.href} href={link.href} onClick={() => setMenuOpen(false)} className="border-b border-outline-variant/60 py-4 font-mono text-xs font-bold uppercase tracking-widest text-on-surface-variant transition-colors hover:text-primary-container">
                   {link.label}
                 </a>
               ))}
-              <button type="button" onClick={() => { setMenuOpen(false); setAuthOpen(true); }} className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 border border-primary-container bg-primary-container px-5 font-mono text-xs font-bold uppercase tracking-widest text-on-primary">
+              <button type="button" onClick={() => { setMenuOpen(false); openAuthDialog(); }} className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 border border-primary-container bg-primary-container px-5 font-mono text-xs font-bold uppercase tracking-widest text-on-primary">
                 <UserRound className="h-4 w-4" />
                 {user ? 'Mi cuenta' : 'Iniciar sesión'}
               </button>
@@ -100,9 +100,9 @@ export default function TopNavBar() {
           </div>
         )}
       </nav>
-      {authOpen && (
+      {authDialogOpen && (
         <Suspense fallback={null}>
-          <AuthDialog open onClose={() => setAuthOpen(false)} />
+          <AuthDialog open onClose={closeAuthDialog} />
         </Suspense>
       )}
       {adminPanelOpen && (

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { clearPendingPasswordRecovery, hasPendingPasswordRecovery, isSupabaseConfigured, supabase } from '../lib/supabase';
 
 type MemberStatus = 'pending' | 'approved' | 'rejected' | null;
 
@@ -11,9 +11,16 @@ interface AuthContextValue {
   memberStatus: MemberStatus;
   loading: boolean;
   configured: boolean;
+  authDialogOpen: boolean;
+  authLinkError: string;
+  passwordRecovery: boolean;
+  openAuthDialog: () => void;
+  closeAuthDialog: () => void;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (displayName: string, email: string, password: string) => Promise<boolean>;
+  signUp: (displayName: string, firstName: string, lastName: string, email: string, password: string) => Promise<boolean>;
   signOut: () => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<void>;
+  completePasswordReset: (password: string) => Promise<void>;
   updateDisplayName: (displayName: string) => void;
 }
 
@@ -26,6 +33,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [memberStatus, setMemberStatus] = useState<MemberStatus>(null);
   const [displayName, setDisplayName] = useState('');
+  const [authLinkError] = useState(() => {
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    return params.has('error') && params.has('error_code')
+      ? 'El enlace de acceso ha caducado o no es válido. Solicita uno nuevo.'
+      : '';
+  });
+  const [authDialogOpen, setAuthDialogOpen] = useState(Boolean(authLinkError));
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
 
   useEffect(() => {
     if (!supabase) {
@@ -34,11 +49,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     let active = true;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return;
       setSession(nextSession);
       setAuthLoading(false);
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecovery(true);
+        setAuthDialogOpen(true);
+      } else if (event === 'SIGNED_OUT') {
+        setPasswordRecovery(false);
+      }
     });
+
+    if (hasPendingPasswordRecovery()) {
+      setPasswordRecovery(true);
+      setAuthDialogOpen(true);
+    }
 
     void supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
@@ -108,13 +134,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   };
 
-  const signUp = async (displayName: string, email: string, password: string) => {
+  const signUp = async (displayName: string, firstName: string, lastName: string, email: string, password: string) => {
     if (!supabase) throw new Error('Supabase todavía no está configurado.');
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { display_name: displayName },
+        data: { display_name: displayName, first_name: firstName, last_name: lastName },
         emailRedirectTo: window.location.origin,
       },
     });
@@ -126,6 +152,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
+  };
+
+  const requestPasswordReset = async (email: string) => {
+    if (!supabase) throw new Error('Supabase todavía no está configurado.');
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin,
+    });
+    if (error) throw error;
+  };
+
+  const completePasswordReset = async (password: string) => {
+    if (!supabase) throw new Error('Supabase todavía no está configurado.');
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    clearPendingPasswordRecovery();
+    setPasswordRecovery(false);
   };
 
   const updateDisplayName = (nextDisplayName: string) => {
@@ -140,9 +182,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       memberStatus,
       loading: authLoading || roleLoading,
       configured: isSupabaseConfigured,
+      authDialogOpen,
+      authLinkError,
+      passwordRecovery,
+      openAuthDialog: () => setAuthDialogOpen(true),
+      closeAuthDialog: () => setAuthDialogOpen(false),
       signIn,
       signUp,
       signOut,
+      requestPasswordReset,
+      completePasswordReset,
       updateDisplayName,
     }}>
       {children}

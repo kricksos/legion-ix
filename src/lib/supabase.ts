@@ -8,3 +8,18 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKe
 export const supabase = isSupabaseConfigured && supabaseUrl && supabasePublishableKey
   ? createClient(supabaseUrl, supabasePublishableKey)
   : null;
+
+let pendingPasswordRecovery = false;
+
+supabase?.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') pendingPasswordRecovery = true;
+  if (event === 'SIGNED_OUT') pendingPasswordRecovery = false;
+});
+
+export function hasPendingPasswordRecovery() {
+  return pendingPasswordRecovery;
+}
+
+export function clearPendingPasswordRecovery() {
+  pendingPasswordRecovery = false;
+}

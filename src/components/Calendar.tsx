@@ -1,10 +1,9 @@
-import { lazy, Suspense, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { CalendarDays, ChevronDown, ChevronUp, Crosshair, MapPin, UserRoundCheck, UsersRound } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useAuth } from '../contexts/AuthContext';
+import { eventsChangedEvent, isEventCompleted, isSafeEventUrl } from '../lib/events';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-
-const AuthDialog = lazy(() => import('./AuthDialog'));
 
 interface Event {
   id?: string;
@@ -12,27 +11,81 @@ interface Event {
   date: string;
   startsAt: string | null;
   location: string;
+  description?: string;
+  eventUrl?: string;
+  mapPath?: string | null;
 }
 
 const sheetUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTFxE7K4-jMr4vtMO3oQzwQBlGRVGKi5mxenzqhhomYP-4K0kqWBDo9r2a-y3wQEtirY7qFq4PPvbeB/pub?output=csv';
 const eventsPerPage = 5;
 
-function getMadridDateKey(date: Date) {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Madrid',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date);
-  const year = parts.find((part) => part.type === 'year')?.value ?? '';
-  const month = parts.find((part) => part.type === 'month')?.value ?? '';
-  const day = parts.find((part) => part.type === 'day')?.value ?? '';
-  return `${year}-${month}-${day}`;
+function EventBriefing({ event, detailsAvailable }: { event: Event; detailsAvailable: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  const [mapUrl, setMapUrl] = useState('');
+  const [mapError, setMapError] = useState('');
+  const [mapLoading, setMapLoading] = useState(false);
+
+  useEffect(() => {
+    if (!expanded || !event.mapPath || !supabase) return;
+    let active = true;
+    setMapUrl('');
+    setMapError('');
+    setMapLoading(true);
+    void supabase.storage.from('event-maps').createSignedUrl(event.mapPath, 3600).then(({ data, error }) => {
+      if (!active) return;
+      if (error || !data?.signedUrl) setMapError('No se pudo cargar el mapa. Cierra y vuelve a abrir el expediente para reintentar.');
+      else setMapUrl(data.signedUrl);
+      setMapLoading(false);
+    }).catch(() => {
+      if (active) {
+        setMapError('No se pudo cargar el mapa. Cierra y vuelve a abrir el expediente para reintentar.');
+        setMapLoading(false);
+      }
+    });
+    return () => { active = false; };
+  }, [expanded, event.mapPath]);
+
+  return (
+    <div className="border-t border-outline-variant/70">
+      <button type="button" aria-expanded={expanded} aria-controls={`briefing-${event.id}`} onClick={() => setExpanded((current) => !current)} className="flex min-h-12 w-full items-center justify-between gap-3 px-5 py-3 text-left font-mono text-[10px] font-bold uppercase tracking-widest text-primary-container hover:bg-surface-container-high sm:px-7">
+        <span>{expanded ? 'Cerrar expediente' : 'Abrir expediente de operación'}</span>
+        <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+      </button>
+      {expanded && (
+        <div id={`briefing-${event.id}`} className="mx-5 mb-5 border border-primary-container/40 bg-surface-container-lowest p-5 sm:mx-7 sm:mb-7 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-primary-container/30 pb-3 font-mono text-[9px] font-bold uppercase tracking-widest text-primary-container">
+            <span>Legion-IX / Expediente de operación</span><span>Información pública</span>
+          </div>
+          <h4 className="mt-5 font-tactical text-2xl font-bold uppercase text-primary">Briefing</h4>
+          <p className="mt-2 whitespace-pre-wrap break-words font-body text-sm leading-relaxed text-on-surface">{event.description || 'Briefing pendiente de publicación.'}</p>
+          {!detailsAvailable ? (
+            <p role="status" className="mt-5 font-body text-sm text-on-surface-variant">El enlace y el mapa no están disponibles temporalmente.</p>
+          ) : (
+            <>
+              {event.eventUrl && (isSafeEventUrl(event.eventUrl) ? (
+                <a href={event.eventUrl} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex min-h-10 items-center break-all border border-primary-container px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-primary-container hover:bg-primary-container hover:text-on-primary">Consultar enlace del evento ↗</a>
+              ) : <p role="alert" className="mt-5 font-body text-sm text-red-200">El enlace del evento no es válido.</p>)}
+              {event.mapPath && (
+                <div className="mt-6 border-t border-outline-variant/70 pt-5">
+                  <h4 className="font-mono text-[10px] font-bold uppercase tracking-widest text-primary-container">Mapa del campo</h4>
+                  {mapLoading && <p role="status" className="mt-3 font-body text-sm text-on-surface-variant">Cargando mapa...</p>}
+                  {mapError && <p role="alert" className="mt-3 font-body text-sm text-red-200">{mapError}</p>}
+                  {mapUrl && <img src={mapUrl} alt={`Mapa del campo de ${event.title}`} onError={() => { setMapUrl(''); setMapError('No se pudo mostrar el mapa. Cierra y vuelve a abrir el expediente para reintentar.'); }} className="mt-3 h-auto max-h-[42rem] w-full border border-outline-variant object-contain" />}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function Calendar() {
-  const { user, memberStatus } = useAuth();
+  const { user, memberStatus, openAuthDialog } = useAuth();
   const [events, setEvents] = useState<Event[]>([]);
+  const [eventsRevision, setEventsRevision] = useState(0);
+  const [detailsAvailable, setDetailsAvailable] = useState(false);
   const [eventPage, setEventPage] = useState(0);
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const [loading, setLoading] = useState(true);
@@ -47,26 +100,40 @@ export default function Calendar() {
   const [participantsOpenEventId, setParticipantsOpenEventId] = useState<string | null>(null);
   const [participantsLoadingEventId, setParticipantsLoadingEventId] = useState<string | null>(null);
   const [participantsError, setParticipantsError] = useState('');
-  const [authOpen, setAuthOpen] = useState(false);
-
   useEffect(() => {
     const intervalId = window.setInterval(() => setCurrentTime(new Date()), 60_000);
     return () => window.clearInterval(intervalId);
   }, []);
 
   useEffect(() => {
+    const refresh = () => {
+      setEventsRevision((revision) => revision + 1);
+      setParticipantsOpenEventId(null);
+      setParticipantsByEvent({});
+      setParticipantsError('');
+    };
+    window.addEventListener(eventsChangedEvent, refresh);
+    return () => window.removeEventListener(eventsChangedEvent, refresh);
+  }, []);
+
+  useEffect(() => {
     let active = true;
+    setLoading(true);
     async function fetchEvents() {
       try {
         if (isSupabaseConfigured && supabase) {
-          const { data, error: queryError } = await supabase
+          const extendedEvents = await supabase
             .from('events')
-            .select('id,title,starts_at,location_name,status')
+            .select('id,title,description,starts_at,location_name,status,event_url,map_path')
             .eq('status', 'published')
             .order('starts_at', { ascending: false, nullsFirst: false });
 
-          if (queryError) throw queryError;
-          const publishedEvents = (data ?? []).map((event) => ({
+          const hasDetails = !extendedEvents.error;
+          const result = extendedEvents.error?.code === '42703'
+            ? await supabase.from('events').select('id,title,description,starts_at,location_name,status').eq('status', 'published').order('starts_at', { ascending: false, nullsFirst: false })
+            : extendedEvents;
+          if (result.error) throw result.error;
+          const publishedEvents = (result.data ?? []).map((event) => ({
             id: event.id,
             title: event.title,
             startsAt: event.starts_at,
@@ -74,11 +141,15 @@ export default function Calendar() {
               ? new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' }).format(new Date(event.starts_at))
               : '',
             location: event.location_name,
+            description: event.description,
+            eventUrl: 'event_url' in event ? event.event_url : '',
+            mapPath: 'map_path' in event ? event.map_path : null,
           }));
 
           if (active) {
             setEvents(publishedEvents.sort((left, right) => (right.startsAt ?? '').localeCompare(left.startsAt ?? '')));
             setEventPage(0);
+            setDetailsAvailable(hasDetails);
             setError(false);
           }
           return;
@@ -140,7 +211,7 @@ export default function Calendar() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [eventsRevision]);
 
   useEffect(() => {
     if (!supabase || !user) {
@@ -208,7 +279,7 @@ export default function Calendar() {
 
   const handleToggleParticipants = async (event: Event) => {
     if (!user) {
-      setAuthOpen(true);
+      openAuthDialog();
       return;
     }
     if (memberStatus !== 'approved') {
@@ -243,7 +314,7 @@ export default function Calendar() {
 
   const handleRegistration = async (event: Event) => {
     if (!user) {
-      setAuthOpen(true);
+      openAuthDialog();
       return;
     }
     if (memberStatus !== 'approved') {
@@ -281,9 +352,6 @@ export default function Calendar() {
     }
   };
 
-  const isEventCompleted = (event: Event) => Boolean(
-    event.startsAt && getMadridDateKey(new Date(event.startsAt)) < getMadridDateKey(currentTime),
-  );
   const visibleEvents = events.slice(eventPage * eventsPerPage, (eventPage + 1) * eventsPerPage);
   const firstVisibleEvent = eventPage * eventsPerPage + 1;
   const lastVisibleEvent = Math.min((eventPage + 1) * eventsPerPage, events.length);
@@ -333,24 +401,24 @@ export default function Calendar() {
             </div>
           ) : (
             visibleEvents.map((ev, i) => {
-              const completed = isEventCompleted(ev);
+              const completed = isEventCompleted(ev.startsAt, currentTime);
               return (
               <motion.article
-                key={`${ev.title}-${i}`}
+                key={ev.id ?? `${ev.title}-${i}`}
                 initial={{ opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.07 }}
-                className="group relative overflow-hidden border border-outline-variant/80 bg-surface-container transition-colors duration-300 hover:border-primary-container/70 hover:bg-surface-container-high"
+                className={`group relative overflow-hidden border bg-surface-container transition-colors duration-300 hover:bg-surface-container-high ${completed ? 'border-outline-variant/60' : 'border-emerald-300/40 hover:border-emerald-300/70'}`}
               >
-                <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-primary-container/50 transition-colors group-hover:bg-primary-container" />
+                <div aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${completed ? 'bg-outline-variant' : 'bg-emerald-300/70'}`} />
                 <div className={`grid gap-6 p-5 sm:p-7 md:items-center md:gap-8 ${isSupabaseConfigured ? 'md:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)_minmax(10rem,auto)]' : 'md:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]'}`}>
                   <div className="flex min-w-0 items-center gap-5 sm:gap-7">
                     <div className="min-w-0">
                       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[9px] font-bold uppercase tracking-[0.17em] text-on-surface-variant sm:text-[10px]">
                         <span className={`inline-flex items-center gap-1.5 ${completed ? 'text-on-surface-variant' : 'text-primary-container'}`}>
                           <Crosshair className="h-3.5 w-3.5" />
-                          {completed ? 'Operación completada' : 'Registro de operación'}
+                          {completed ? 'Operación completada' : 'Operación activa'}
                         </span>
                         <span aria-hidden="true" className="text-outline-variant">/</span>
                         <span>{completed ? 'Inscripciones cerradas' : ev.date ? 'Fecha registrada' : 'Fecha pendiente'}</span>
@@ -433,6 +501,7 @@ export default function Calendar() {
                     )}
                   </div>
                 )}
+                {isSupabaseConfigured && <EventBriefing event={ev} detailsAvailable={detailsAvailable} />}
               </motion.article>
               );
             })
@@ -467,11 +536,6 @@ export default function Calendar() {
         )}
       </div>
     </section>
-      {authOpen && (
-        <Suspense fallback={null}>
-          <AuthDialog open onClose={() => setAuthOpen(false)} />
-        </Suspense>
-      )}
     </>
   );
 }
