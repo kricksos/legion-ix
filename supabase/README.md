@@ -50,6 +50,14 @@ En Supabase Auth > URL Configuration, configura `https://leg-ix.com` como Site U
 
 La recuperación de contraseña también vuelve al origen desde el que se solicitó. Añade a los Redirect URLs el origen de cada entorno de desarrollo que se use, por ejemplo `http://127.0.0.1:39847/**` para la vista local actual.
 
+## Roles de juego
+
+Antes de publicar esta funcionalidad, aplica `20261007000000_member_game_roles.sql`, después de las migraciones anteriores. Añade `profiles.game_roles`: cada usuario puede elegir varios roles (Fusilero, DMR, Francotirador, Apoyo, Sanitario, Operador de radio y TL / Team Leader) al registrarse y modificarlos desde Mi cuenta. La selección es opcional; las cuentas existentes empiezan sin roles.
+
+El registro copia la selección desde los metadatos de Auth al perfil. Las modificaciones posteriores se guardan en el perfil, que es la fuente de verdad. El servidor rechaza valores ajenos al catálogo. Los roles de juego no conceden permisos de administración ni aprueban la pertenencia a la unidad; se mantienen los permisos de lectura y edición del perfil.
+
+`tests\identity-security.test.sql` también comprueba el guardado de varios roles desde el registro y desde la cuenta, los valores inválidos y el aislamiento entre usuarios. Ejecútalo solo en una base PostgreSQL vacía de pruebas. La validación del catálogo en el cliente se comprueba con `node --import tsx --test tests\game-roles.test.ts`.
+
 ## Fotos
 
 El bucket privado `mission-photos` permite leer únicamente fotos de álbumes publicados; los administradores también pueden leer borradores. Solo administradores pueden subir, modificar o borrar. El frontend deberá solicitar URLs firmadas para mostrar fotos publicadas. La base de datos guarda rutas relativas, no URLs firmadas ni claves secretas.

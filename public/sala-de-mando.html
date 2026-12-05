@@ -73,7 +73,14 @@
     .map-select { display: flex; align-items: center; gap: 7px; color: #a8ad98; font: bold 10px monospace; letter-spacing: .04em; }
     .map-select select { max-width: 175px; padding: 8px; border: 1px solid #4b5140; color: #dedecf; background: #23281f; font: 10px monospace; }
     .map-select select:focus-visible { outline: 2px solid #ffdc2e; outline-offset: 3px; }
-    .simulation { margin-bottom: 22px; padding-bottom: 17px; border-bottom: 1px solid #3a3d30; }
+    .mode-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-bottom: 18px; padding: 4px; border: 1px solid #3a3d30; background: #121612; }
+    .mode-tab { padding: 10px 6px; border: 0; color: #a8ad98; background: transparent; font: bold 11px "JetBrains Mono", monospace; letter-spacing: .08em; }
+    .mode-tab:hover { color: #fff6df; }
+    .mode-tab[aria-selected="true"] { color: #131811; background: #e4c739; }
+    .mode-tab:focus-visible { outline: 2px solid #ffdc2e; outline-offset: 2px; }
+    .simulation[hidden], .piece-controls[hidden] { display: none; }
+    .simulation-help { margin-top: 14px; }
+    .simulation-help summary { color: #c9c7ad; font: bold 10px monospace; letter-spacing: .05em; cursor: pointer; }
     .simulation-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 15px; }
     .simulation-controls [hidden] { display: none; }
     .simulation label { color: #e4c739; font: bold 10px monospace; letter-spacing: .05em; }
@@ -173,10 +180,24 @@
       .brand-name { font-size: 20px; }
       .brand-caption { font-size: 8px; letter-spacing: .1em; }
       .top-status { display: none; }
-      main { padding: 36px 5%; }
-      .heading { align-items: start; flex-direction: column; }
-      .workspace { grid-template-columns: 1fr; }
-      .panel { padding: 15px; }
+      main { padding: 20px 4% 36px; }
+      .heading { align-items: start; flex-direction: column; gap: 0; margin-bottom: 14px; padding-bottom: 14px; }
+      h1 { margin: 6px 0 0; font-size: 38px; }
+      .subtitle, .demo-badge, .board-title, .panel .panel-title, .hint { display: none; }
+      .workspace { grid-template-columns: 1fr; gap: 10px; }
+      .board-shell { order: -1; }
+      .board-top { min-height: 0; padding: 10px; gap: 8px; }
+      .actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 6px; }
+      .map-select { grid-column: 1 / -1; }
+      .map-select select { flex: 1; max-width: none; }
+      .actions .action { padding: 8px 4px; font-size: 9px; }
+      .map-wrap { padding: 0 10px 10px; }
+      .board-bottom { display: none; }
+      .panel { padding: 12px; }
+      .mode-tabs { margin-bottom: 12px; }
+      .mode-tab { padding: 12px 6px; }
+      .simulation-controls { margin-top: 0; }
+      .editor:has(#piece-name:disabled) { display: none; }
       .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .tool { justify-content: center; gap: 6px; padding: 8px 4px; }
       .tool-icon { width: 29px; height: 29px; }
@@ -221,7 +242,11 @@
     </div>
     <div class="workspace">
       <aside class="panel">
-        <section class="simulation" aria-label="Tácticas de airsoft">
+        <div class="mode-tabs" role="tablist" aria-label="Modo de la pizarra">
+          <button class="mode-tab" id="tab-pieces" type="button" role="tab" aria-selected="true" aria-controls="piece-controls">✥ MAPA</button>
+          <button class="mode-tab" id="tab-tactics" type="button" role="tab" aria-selected="false" aria-controls="simulation-panel" tabindex="-1">▶ ANIMACIONES</button>
+        </div>
+        <section class="simulation" id="simulation-panel" role="tabpanel" aria-labelledby="tab-tactics" hidden>
           <div class="panel-title"><h2>TÁCTICAS AIRSOFT</h2></div>
           <div class="simulation-controls">
             <label for="simulation-choice">FORMACIÓN</label>
@@ -251,9 +276,12 @@
             <button class="action" id="simulation-close" type="button" hidden>CERRAR PRUEBA</button>
           </div>
           <p class="screen-reader-only" id="simulation-cue" role="status"></p>
-          <p class="simulation-note">Selecciona una formación para reproducirla en bucle. Usa los pasos, la velocidad o arrastra la línea de tiempo para revisar cada fase. B1–B4 son los binomios; TL es el jefe de equipo. El asalto a almacén usa un escenario temporal: tras los textos «ADELANTE» y «GRANADA», B3 sigue a B1 y B4 a B2 antes de separarse hacia el centro. Los textos y los rivales son decorativos; las figuras y los conos no calculan obstáculos ni distancias.</p>
+          <details class="simulation-help">
+            <summary>¿Cómo funciona?</summary>
+            <p class="simulation-note">Selecciona una formación para reproducirla en bucle. Usa los pasos, la velocidad o arrastra la línea de tiempo para revisar cada fase. B1–B4 son los binomios; TL es el jefe de equipo. El asalto a almacén usa un escenario temporal: tras los textos «ADELANTE» y «GRANADA», B3 sigue a B1 y B4 a B2 antes de separarse hacia el centro. Los textos y los rivales son decorativos; las figuras y los conos no calculan obstáculos ni distancias. Vuelve a la pestaña MAPA para cerrar la prueba y editar el mapa.</p>
+          </details>
         </section>
-        <div class="piece-controls" id="piece-controls">
+        <div class="piece-controls" id="piece-controls" role="tabpanel" aria-labelledby="tab-pieces">
         <div class="panel-title"><h2>ELEMENTOS</h2><span>01 — 04</span></div>
         <p class="hint">Añade elementos y arrástralos por el mapa. Selecciona uno para editarlo.</p>
         <div class="tools" id="tools">
@@ -1000,7 +1028,8 @@
       renderSimulation();
       playSimulation();
     });
-    simulationClose.addEventListener('click', () => {
+    function closeSimulation() {
+      if (!simulationLayer) return;
       pauseSimulation();
       simulationLayer.remove();
       simulationLayer = null;
@@ -1016,12 +1045,38 @@
       resetButton.disabled = false;
       simulationChoice.value = '';
       simulationControls.forEach(element => { element.hidden = true; });
+    }
+    simulationClose.addEventListener('click', () => {
+      closeSimulation();
       simulationChoice.focus();
+    });
+
+    const modeTabs = [...document.querySelectorAll('.mode-tab')];
+    const simulationPanel = document.querySelector('#simulation-panel');
+    function showMode(tab, focus = false) {
+      modeTabs.forEach(item => {
+        const active = item === tab;
+        item.setAttribute('aria-selected', String(active));
+        item.tabIndex = active ? 0 : -1;
+      });
+      const tactics = tab.id === 'tab-tactics';
+      simulationPanel.hidden = !tactics;
+      pieceControls.hidden = tactics;
+      if (!tactics) closeSimulation();
+      if (focus) tab.focus();
+    }
+    modeTabs.forEach(tab => tab.addEventListener('click', () => showMode(tab)));
+    document.querySelector('.mode-tabs').addEventListener('keydown', event => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const current = modeTabs.findIndex(tab => tab.getAttribute('aria-selected') === 'true');
+      showMode(modeTabs[(current + (event.key === 'ArrowRight' ? 1 : modeTabs.length - 1)) % modeTabs.length], true);
     });
     document.addEventListener('visibilitychange', () => { simulationLastTime = null; });
 
     function updateEditor() {
       const piece = pieces.find(item => item.id === selected);
+      if (piece && pieceControls.hidden && !simulationLayer) showMode(modeTabs[0]);
       nameInput.disabled = !piece;
       removeButton.disabled = !piece;
       nameInput.value = piece ? piece.name : '';

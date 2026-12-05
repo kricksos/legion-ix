@@ -2,10 +2,34 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { LogIn, LogOut, Mail, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
+import { gameRoleOptions, parseGameRoles, type GameRole } from '../lib/gameRoles';
 
 interface AuthDialogProps {
   open: boolean;
   onClose: () => void;
+}
+
+function GameRoleFields({ value, onChange, disabled = false }: {
+  value: GameRole[];
+  onChange: (roles: GameRole[]) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <fieldset disabled={disabled} className="min-w-0 disabled:opacity-60">
+      <legend className="mb-2 font-mono text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">Roles de juego</legend>
+      <p className="mb-2 font-body text-xs text-on-surface-variant">Puedes seleccionar varios roles.</p>
+      <div className="grid gap-2 min-[480px]:grid-cols-2">
+        {gameRoleOptions.map(option => (
+          <label key={option.value} className="flex min-h-11 cursor-pointer items-center gap-2 border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body text-sm text-on-surface">
+            <input type="checkbox" name="gameRoles" value={option.value} checked={value.includes(option.value)}
+              onChange={event => onChange(event.target.checked ? [...value, option.value] : value.filter(role => role !== option.value))}
+              className="h-4 w-4 shrink-0 accent-primary-container" />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
 }
 
 function getAuthErrorMessage(error: unknown, passwordReset = false) {
@@ -29,6 +53,8 @@ export default function AuthDialog({ open, onClose }: AuthDialogProps) {
   const [nickname, setNickname] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [gameRoles, setGameRoles] = useState<GameRole[]>([]);
+  const [gameRolesAvailable, setGameRolesAvailable] = useState(false);
   const [nicknameLoading, setNicknameLoading] = useState(false);
   const [nicknameSaving, setNicknameSaving] = useState(false);
   const [identityAvailable, setIdentityAvailable] = useState(false);
@@ -48,9 +74,13 @@ export default function AuthDialog({ open, onClose }: AuthDialogProps) {
       setNickname('');
       setFirstName('');
       setLastName('');
+      setGameRoles([]);
+      setGameRolesAvailable(false);
       setHasDocument(null);
       setIdentityDocument('');
       setIdentityAvailable(false);
+      setGameRolesAvailable(false);
+      setGameRoles([]);
     }
   }, [user?.id]);
 
@@ -80,10 +110,11 @@ export default function AuthDialog({ open, onClose }: AuthDialogProps) {
     setIdentityDocument('');
     void (async () => {
       try {
-        const [profile, identity, documentStatus] = await Promise.all([
+        const [profile, identity, documentStatus, roles] = await Promise.all([
           supabase.from('profiles').select('display_name').eq('id', user.id).maybeSingle(),
           supabase.from('profiles').select('first_name,last_name').eq('id', user.id).maybeSingle(),
           supabase.rpc('has_my_identity_document'),
+          supabase.from('profiles').select('game_roles').eq('id', user.id).maybeSingle(),
         ]);
         if (!active) return;
         if (profile.error) {
@@ -98,6 +129,12 @@ export default function AuthDialog({ open, onClose }: AuthDialogProps) {
           setLastName(identity.data.last_name);
           setIdentityAvailable(true);
           setHasDocument(documentStatus.data === true);
+        }
+        if (roles.error || !roles.data) {
+          setError('No se pudieron cargar los roles de juego. Comprueba que la migración de roles está aplicada en Supabase.');
+        } else {
+          setGameRoles(parseGameRoles(roles.data.game_roles));
+          setGameRolesAvailable(true);
         }
       } catch {
         if (active) setError('No se pudieron cargar los datos de tu cuenta. Inténtalo de nuevo.');
@@ -131,7 +168,7 @@ export default function AuthDialog({ open, onClose }: AuthDialogProps) {
         if (cleanDisplayName.length < 2 || !cleanFirstName || !cleanLastName) {
           throw new Error('Escribe tu nick, nombre y apellidos.');
         }
-        const confirmationRequired = await signUp(cleanDisplayName, cleanFirstName, cleanLastName, email, password);
+        const confirmationRequired = await signUp(cleanDisplayName, cleanFirstName, cleanLastName, email, password, gameRoles);
         setNotice(confirmationRequired ? 'Cuenta creada. Confirma el correo y, después, espera la aprobación de la administración.' : 'Cuenta creada. Ahora queda pendiente la aprobación de la administración.');
       } else {
         await requestPasswordReset(email.trim());
@@ -195,21 +232,28 @@ export default function AuthDialog({ open, onClose }: AuthDialogProps) {
       const values = identityAvailable
         ? { display_name: cleanNickname, first_name: cleanFirstName, last_name: cleanLastName }
         : { display_name: cleanNickname };
-      const { data: updatedProfile, error: updateError } = await supabase
+      const profileValues = gameRolesAvailable ? { ...values, game_roles: parseGameRoles(gameRoles) } : values;
+      const updateQuery = supabase
         .from('profiles')
-        .update(values)
-        .eq('id', user.id)
-        .select('display_name')
-        .maybeSingle();
+        .update(profileValues)
+        .eq('id', user.id);
+      const { data: updatedProfile, error: updateError } = gameRolesAvailable
+        ? await updateQuery.select('display_name,game_roles').maybeSingle()
+        : await updateQuery.select('display_name').maybeSingle();
       if (updateError) throw updateError;
       if (!updatedProfile) throw new Error('No se pudo encontrar tu perfil para guardar los cambios.');
+      if (gameRolesAvailable) {
+        if (!('game_roles' in updatedProfile)) throw new Error('No se pudieron comprobar los roles guardados.');
+        setGameRoles(parseGameRoles(updatedProfile.game_roles));
+      }
       setNickname(cleanNickname);
       setFirstName(cleanFirstName);
       setLastName(cleanLastName);
       updateDisplayName(cleanNickname);
-      setNotice(identityAvailable ? 'Datos de la cuenta actualizados.' : 'Nick actualizado. Los datos de identidad aún no están disponibles.');
+      const profileNotice = identityAvailable ? 'Datos de la cuenta actualizados.' : 'Nick actualizado. Los datos de identidad aún no están disponibles.';
+      setNotice(gameRolesAvailable ? profileNotice : `${profileNotice} Los roles de juego no se han actualizado porque no están disponibles.`);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'No se pudo guardar el nick.');
+      setError(saveError instanceof Error ? saveError.message : 'No se pudieron guardar los datos de la cuenta.');
     } finally {
       setNicknameSaving(false);
     }
@@ -321,6 +365,7 @@ export default function AuthDialog({ open, onClose }: AuthDialogProps) {
                     <input id="account-last-name" name="lastName" type="text" autoComplete="family-name" maxLength={80} disabled={!identityAvailable || nicknameLoading} value={lastName} onChange={(event) => setLastName(event.target.value)} className="min-h-11 w-full border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body text-sm text-on-surface outline-none focus:border-primary-container disabled:opacity-60" />
                   </div>
                 </div>
+                <GameRoleFields value={gameRoles} onChange={setGameRoles} disabled={nicknameLoading || nicknameSaving || !gameRolesAvailable} />
                 <button type="submit" disabled={nicknameLoading || nicknameSaving || nickname.trim().length < 2} className="inline-flex min-h-11 items-center justify-center gap-2 bg-primary-container px-4 font-mono text-xs font-bold uppercase tracking-widest text-on-primary transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-50">
                   {nicknameSaving ? 'Guardando...' : 'Guardar datos'}
                 </button>
@@ -372,6 +417,7 @@ export default function AuthDialog({ open, onClose }: AuthDialogProps) {
                         <input id="auth-last-name" name="lastName" autoComplete="family-name" maxLength={80} required value={lastName} onChange={(event) => setLastName(event.target.value)} className="min-h-11 w-full border border-outline-variant bg-surface-container-lowest px-3 py-2 font-body text-sm text-on-surface outline-none focus:border-primary-container" />
                       </div>
                     </div>
+                    <GameRoleFields value={gameRoles} onChange={setGameRoles} disabled={submitting} />
                   </>
                 )}
                 <div>

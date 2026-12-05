@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import { parseGameRoles, type GameRole } from '../lib/gameRoles';
 import { clearPendingPasswordRecovery, hasPendingPasswordRecovery, isSupabaseConfigured, supabase } from '../lib/supabase';
 
 type MemberStatus = 'pending' | 'approved' | 'rejected' | null;
@@ -17,7 +18,7 @@ interface AuthContextValue {
   openAuthDialog: () => void;
   closeAuthDialog: () => void;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (displayName: string, firstName: string, lastName: string, email: string, password: string) => Promise<boolean>;
+  signUp: (displayName: string, firstName: string, lastName: string, email: string, password: string, gameRoles: GameRole[]) => Promise<boolean>;
   signOut: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<void>;
   completePasswordReset: (password: string) => Promise<void>;
@@ -134,13 +135,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   };
 
-  const signUp = async (displayName: string, firstName: string, lastName: string, email: string, password: string) => {
+  const signUp = async (displayName: string, firstName: string, lastName: string, email: string, password: string, gameRoles: GameRole[]) => {
     if (!supabase) throw new Error('Supabase todavía no está configurado.');
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { display_name: displayName, first_name: firstName, last_name: lastName },
+        data: { display_name: displayName, first_name: firstName, last_name: lastName, game_roles: parseGameRoles(gameRoles) },
         emailRedirectTo: window.location.origin,
       },
     });

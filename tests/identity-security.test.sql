@@ -51,9 +51,10 @@ insert into public.user_roles values ('00000000-0000-0000-0000-000000000003', 'a
 
 \ir '..\\supabase\\migrations\\20261003000000_member_identity.sql'
 \ir '..\\supabase\\migrations\\20261004000000_admin_event_attendees.sql'
+\ir '..\\supabase\\migrations\\20261007000000_member_game_roles.sql'
 
 insert into auth.users values
-  ('00000000-0000-0000-0000-000000000004', 'new@example.test', '{"display_name":"New","first_name":" Grace ","last_name":" Hopper "}');
+  ('00000000-0000-0000-0000-000000000004', 'new@example.test', '{"display_name":"New","first_name":" Grace ","last_name":" Hopper ","game_roles":["rifleman","medic"]}');
 insert into public.events values
   ('10000000-0000-0000-0000-000000000001'),
   ('10000000-0000-0000-0000-000000000002'),
@@ -202,4 +203,56 @@ begin
   end if;
 end;
 $$;
+do $$
+begin
+  if (select game_roles from public.profiles where id = '00000000-0000-0000-0000-000000000004') <> array['rifleman', 'medic'] then
+    raise exception 'signup roles were not copied to the profile';
+  end if;
+  if (select game_roles from public.profiles where id = '00000000-0000-0000-0000-000000000001') <> '{}'::text[] then
+    raise exception 'existing account roles were not left empty';
+  end if;
+  begin
+    insert into auth.users values
+      ('00000000-0000-0000-0000-000000000005', 'invalid@example.test', '{"game_roles":["admin"]}');
+    raise exception 'invalid signup role accepted';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into auth.users values
+      ('00000000-0000-0000-0000-000000000005', 'invalid@example.test', '{"game_roles":"medic"}');
+    raise exception 'non-array signup roles accepted';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$$;
+
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+update public.profiles set game_roles = array['dmr', 'team_leader'] where id = auth.uid();
+do $$
+declare
+  affected integer;
+begin
+  if (select game_roles from public.profiles where id = auth.uid()) <> array['dmr', 'team_leader'] then
+    raise exception 'account roles were not saved';
+  end if;
+  if public.is_admin() then raise exception 'game role granted admin permissions'; end if;
+  update public.profiles set game_roles = array['support']
+    where id = '00000000-0000-0000-0000-000000000002';
+  get diagnostics affected = row_count;
+  if affected <> 0 then raise exception 'another account roles could be modified'; end if;
+  begin
+    update public.profiles set game_roles = array['rifleman', null] where id = auth.uid();
+    raise exception 'null role accepted';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.profiles set game_roles = array['admin'] where id = auth.uid();
+    raise exception 'admin accepted as a game role';
+  exception when check_violation then null;
+  end;
+end;
+$$;
+update public.profiles set game_roles = '{}'::text[] where id = auth.uid();
+reset role;
 rollback;
